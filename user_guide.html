@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Daily Operations — Full Interactive Sandbox (v1.9)</title>
+    <style>
+        :root {
+            --banner: #417690;
+            --primary: #0f766e;
+            --navy: #2c3e50;
+            --bg: #f1f5f9;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: #1e293b;
+            line-height: 1.5;
+        }
+        .top-bar {
+            background: var(--banner);
+            color: #f8fafc;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .top-bar h1 { font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .top-bar a {
+            color: white;
+            text-decoration: none;
+            background: rgba(255,255,255,0.18);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .top-bar a:hover { background: rgba(255,255,255,0.28); }
+        .module-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .mod-btn {
+            padding: 8px 14px;
+            border: 1.5px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .mod-btn:hover { background: #f0fdfa; }
+        .mod-btn.active { background: var(--primary); color: white; }
+
+        .workspace {
+            max-width: 1460px;
+            margin: 18px auto;
+            padding: 0 18px 40px;
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 1050px) { .workspace { grid-template-columns: 1fr; } }
+        .sim-panel {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .sim-header {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 10px 16px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sim-badge {
+            background: #10b981;
+            color: #064e3b;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .sim-body { padding: 18px; }
+
+        /* RIGHT INSPECTOR PANEL */
+        .guide-panel {
+            background: #ffffff;
+            border-radius: 10px;
+            border: 2px solid #0f766e;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
+            position: sticky;
+            top: 62px;
+            overflow: hidden;
+        }
+        .guide-header {
+            background: #0f766e;
+            color: white;
+            padding: 12px 16px;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .guide-body { padding: 16px; font-size: 13.5px; }
+        .inspector-box {
+            background: #f0fdfa;
+            border-left: 4px solid #0f766e;
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            margin-bottom: 14px;
+        }
+        .inspector-box h4 { color: #115e59; margin-bottom: 4px; font-size: 14px; }
+        .inspector-box p { color: #1e293b; font-size: 13px; }
+        .legend-list { list-style: none; }
+        .legend-list li {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .legend-list li:hover { background: #f8fafc; }
+        .legend-list li strong { color: #0f172a; display: block; font-size: 12.5px; }
+        .legend-list li span { color: #475569; font-size: 11.5px; }
+
+        .module-view { display: none; }
+        .module-view.active { display: block; }
+        .roster-box {
+            background: #ebf5fb;
+            border: 1px solid #aed6f1;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .grid-3-auto {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+        @media (max-width: 720px) { .grid-3-auto { grid-template-columns: 1fr; } }
+        label.field-lbl { font-size: 11px; font-weight: bold; color: #34495e; display: block; margin-bottom: 3px; }
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            padding: 7px 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 100%;
+            background: white;
+        }
+        .btn {
+            padding: 7px 11px;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-navy { background: #2c3e50; }
+        .btn-blue { background: #3498db; }
+        .btn-green { background: #2ecc71; }
+        .btn-teal { background: #16a085; }
+        .btn-orange { background: #e67e22; }
+        .btn-purple { background: #8e44ad; }
+        .btn-indigo { background: #4f46e5; }
+        .btn-red { background: #e74c3c; }
+        .btn-gray { background: #7f8c8d; }
+
+        .queue-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            background: #fff;
+        }
+        .queue-card.done {
+            border-left: 5px solid #2ecc71;
+            background: #fafdfb;
+        }
+        .actions-row {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .toast {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            display: none;
+        }
+        table.sim-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 12.5px;
+        }
+        table.sim-table th, table.sim-table td {
+            border: 1px solid #cbd5e1;
+            padding: 7px 8px;
+            text-align: left;
+        }
+        table.sim-table th { background: #f8fafc; color: #1e293b; }
+        .group-banner {
+            background: #2c3e50;
+            color: white;
+            padding: 9px 12px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .group-stats { color: #f1c40f; font-weight: bold; font-size: 12.5px; }
+        .pill-tag {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* UNIVERSAL INTERACTIVE MODAL */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            background: white;
+            border-radius: 10px;
+            max-width: 720px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+        }
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .thermal-label-preview {
+            width: 340px;
+            border: 2px solid #000;
+            padding: 10px;
+            margin: 10px auto;
+            font-family: Arial, sans-serif;
+            background: #fff;
+        }
+        .thermal-label-head {
+            border: 2px solid #000;
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 4px;
+            margin-bottom: 6px;
+        }
+        .thermal-label-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            border: 1px solid #000;
+            padding: 6px;
+            font-size: 12px;
+        }
+
+        /* PHONE SIMULATOR FOR TELEGRAM */
+        .phone-frame {
+            max-width: 400px;
+            margin: 0 auto;
+            border: 8px solid #1e293b;
+            border-radius: 26px;
+            overflow: hidden;
+            background: #e5ddd5;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+        .tg-header {
+            background: #2481cc;
+            color: white;
+            padding: 10px 14px;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tg-chat {
+            height: 300px;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12.5px;
+        }
+        .tg-msg-bot {
+            background: white;
+            padding: 8px 11px;
+            border-radius: 10px 10px 10px 2px;
+            max-width: 90%;
+            align-self: flex-start;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .tg-msg-user {
+            background: #dcf8c6;
+            padding: 7px 11px;
+            border-radius: 10px 10px 2px 10px;
+            max-width: 80%;
+            align-self: flex-end;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .tg-inline-btn {
+            display: block;
+            width: 100%;
+            margin-top: 5px;
+            padding: 5px 8px;
+            background: #eff6ff;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            color: #1d4ed8;
+            font-weight: bold;
+            font-size: 11.5px;
+            cursor: pointer;
+            text-align: left;
+        }
+        .tg-input-row {
+            display: flex;
+            gap: 4px;
+            padding: 6px;
+            background: #f1f5f9;
+            border-top: 1px solid #cbd5e1;
+        }
+        .tg-keyboard {
+            background: #cbd5e1;
+            padding: 6px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        .tg-kb-btn {
+            background: white;
+            border: none;
+            padding: 8px 4px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            font-weight: bold;
+            color: #1e293b;
+            cursor: pointer;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+        }
+        .tg-kb-btn:hover { background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h1>🏥 Pharmacy T&amp;CM System (v1.9) — Interactive Staff Training</h1>
+    <div style="display:flex; gap:8px;">
+        <a href="index.html">🏠 Role Selector</a>
+        <a href="admin_guide.html">⚙️ Switch to Admin Guide</a>
+    </div>
+</div>
+
+<nav class="module-nav">
+    <button class="mod-btn active" onclick="switchModule('queue', this)">1. Daily Queue &amp; Shift Roster</button>
+    <button class="mod-btn" onclick="switchModule('dispense', this)">2. Dispensing &amp; Auto-Intervention</button>
+    <button class="mod-btn" onclick="switchModule('clinical', this)">3. Clinical Workup (CP1 / CP2)</button>
+    <button class="mod-btn" onclick="switchModule('inventory', this)">4. Inventory &amp; FEFO Hub</button>
+    <button class="mod-btn" onclick="switchModule('telegram', this)">5. Telegram Floor Assistant</button>
+</nav>
+
+<div class="workspace">
+    <!-- ==================== LEFT: INTERACTIVE SIMULATOR ==================== -->
+    <div class="sim-panel">
+        <div class="sim-header">
+            <span id="sim-screen-title">🖥️ Live Screen: Daily Queue Control Dashboard (/)</span>
+            <span class="sim-badge">100% INTERACTIVE SANDBOX</span>
+        </div>
+        <div class="sim-body">
+            <div id="sim-toast" class="toast"></div>
+
+            <!-- MODULE 1: DAILY QUEUE & SHIFT ROSTER -->
+            <div id="mod-queue" class="module-view active">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+                    <div>
+                        <strong style="font-size:16px;">📅 Daily Queue — 10/12/2026</strong><br>
+                        <span style="font-size:12px; color:#64748b;">Active Account: <strong>staff_user_01</strong> | <span id="tg-link-status-slot"><a href="#" onclick="openTgQrModal(); return false;" style="color:#2980b9; font-weight:bold;">🤖 Link Telegram</a></span></span>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-purple" onclick="inspect('global_clin'); switchModule('clinical', document.querySelectorAll('.mod-btn')[2])">📋 Clinical Workup</button>
+                        <button class="btn btn-indigo" onclick="openClinicalLogModal()">📂 Clinical Log</button>
+                        <button class="btn btn-navy" onclick="openMergeModal()">🔀 Merge Customer</button>
+                        <button class="btn btn-blue" onclick="inspect('inv_hub_btn'); switchModule('inventory', document.querySelectorAll('.mod-btn')[3])">📦 Inventory Hub</button>
+                        <button id="backup-btn" class="btn btn-red" onclick="runBackupSim()">⚠️ End Shift Backup</button>
+                    </div>
+                </div>
+
+                <!-- SHIFT ROSTER -->
+                <div class="roster-box">
+                    <div style="font-weight:bold; font-size:13px; color:#2c3e50; margin-bottom:8px;">👥 Active Shift Personnel &amp; Duty Roster (Auto-resets daily at midnight)</div>
+                    <div class="grid-3-auto">
+                        <div>
+                            <label class="field-lbl">👨‍⚕️ Duty Practitioner:</label>
+                            <input type="text" id="roster-prac" value="Practitioner A (Masked)" onfocus="inspect('roster')">
+                        </div>
+                        <div>
+                            <label class="field-lbl">💊 Prepared By:</label>
+                            <select id="roster-prep" onfocus="inspect('roster')">
+                                <option>Staff A (Pharmacist)</option>
+                                <option>Staff B (PPF)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-lbl">🤝 Dispensed By:</label>
+                            <select id="roster-disp" onfocus="inspect('roster')">
+                                <option>Staff B (PPF)</option>
+                                <option>Staff A (Pharmacist)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-navy" onclick="lockRoster()">🔒 Lock Shift Roster</button>
+                    </div>
+                </div>
+
+                <!-- ADD PATIENT TO QUEUE -->
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:12px; border-radius:6px; margin-bottom:16px;">
+                    <label class="field-lbl">🔍 Search Patient Name, RN, or IC (AES-256 Trigram Blind-Index Supported):</label>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                        <input type="text" id="q-search-input" placeholder="Try typing 'PATIENT' or a new name like 'PATIENT X (MASKED)'..." style="flex:2; min-width:200px;" oninput="handlePatientSearch(this.value)" onfocus="inspect('patient_search')">
+                        <select id="q-visit-type" style="flex:1; min-width:120px;">
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Walk-In">Walk-In</option>
+                        </select>
+                        <button class="btn btn-orange" onclick="openQuickUpdateModal()">✏️ Update</button>
+                        <button class="btn btn-green" onclick="toggleNewDrawer()">✨ + New Patient</button>
+                        <button class="btn btn-blue" onclick="addPatientToQueue()">➕ Add to Queue</button>
+                    </div>
+                    <div id="search-suggestions" style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;"></div>
+                    <div id="new-patient-drawer" style="display:none; margin-top:10px; padding:10px; background:white; border:1px dashed #3498db; border-radius:6px;">
+                        <strong style="font-size:12px; color:#2980b9;">✨ New Patient Registration Drawer</strong>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+                            <input type="text" id="new-rn" placeholder="Registration No (RN) e.g. RN-XXXX99">
+                            <input type="text" id="new-ic" placeholder="IC / Passport No e.g. XXXXXX-XX-XXXX">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WAITING LIST -->
+                <h4 style="margin-bottom:8px; color:#1e293b;">⏳ Patients Waiting (<span id="wait-count">2</span>)</h4>
+                <div id="waiting-list">
+                    <div class="queue-card" id="visit-101">
+                        <strong>PATIENT A (MASKED)</strong> <span style="font-size:12px; color:#64748b;">| RN: <span id="rn-101">RN-XXXX01</span> | Type: Scheduled | Status: Pending</span>
+                        <div class="actions-row">
+                            <button class="btn btn-green" onclick="inspect('btn_dispense'); openDispenseFor('PATIENT A (MASKED)', 'RN-XXXX01')">💊 Dispense</button>
+                            <button class="btn btn-teal" onclick="markNoMeds('visit-101', 'PATIENT A (MASKED)')">🩺 Consult Only (No Meds)</button>
+                            <button class="btn btn-orange" onclick="openLabelPreview('PATIENT A (MASKED)', 'RN-XXXX01')">🏷️ Label</button>
+                            <button class="btn btn-purple" onclick="openWorksheetPreview('PATIENT A (MASKED)', 'RN-XXXX01')">📄 Worksheet</button>
+                            <button class="btn btn-purple" onclick="openClinicalFor('PATIENT A (MASKED)')">📋 Clinical</button>
+                            <button class="btn btn-blue" onclick="openHistoryPreview('PATIENT A (MASKED)', 'RN-XXXX01')">📜 History</button>
+                            <button class="btn btn-red" onclick="cancelVisit('visit-101', 'PATIENT A (MASKED)')">❌ Cancel</button>
+                        </div>
+                    </div>
+                    <div class="queue-card" id="visit-102">
+                        <strong>PATIENT B (MASKED)</strong> <span style="font-size:12px; color:#64748b;">| RN: <span id="rn-102">RN-XXXX02</span> | Type: Walk-In | Status: Pending</span>
+                        <div class="actions-row">
+                            <button class="btn btn-green" onclick="inspect('btn_dispense'); openDispenseFor('PATIENT B (MASKED)', 'RN-XXXX02')">💊 Dispense</button>
+                            <button class="btn btn-teal" onclick="markNoMeds('visit-102', 'PATIENT B (MASKED)')">🩺 Consult Only (No Meds)</button>
+                            <button class="btn btn-orange" onclick="openLabelPreview('PATIENT B (MASKED)', 'RN-XXXX02')">🏷️ Label</button>
+                            <button class="btn btn-purple" onclick="openWorksheetPreview('PATIENT B (MASKED)', 'RN-XXXX02')">📄 Worksheet</button>
+                            <button class="btn btn-purple" onclick="openClinicalFor('PATIENT B (MASKED)')">📋 Clinical</button>
+                            <button class="btn btn-blue" onclick="openHistoryPreview('PATIENT B (MASKED)', 'RN-XXXX02')">📜 History</button>
+                            <button class="btn btn-red" onclick="cancelVisit('visit-102', 'PATIENT B (MASKED)')">❌ Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COMPLETED TODAY -->
+                <h4 style="margin:16px 0 8px; color:#27ae60;">✅ Completed Today (<span id="done-count">1</span>)</h4>
+                <div id="done-list">
+                    <div class="queue-card done" id="visit-100">
+                        <strong>PATIENT C (MASKED)</strong> <span class="pill-tag" style="background:#2ecc71;">DONE</span>
+                        <div style="font-size:12px; color:#64748b; margin-top:2px;">RN: RN-XXXX03 | Scheduled | Prep By: Staff A | Disp By: Staff B</div>
+                        <div class="actions-row">
+                            <button class="btn btn-orange" onclick="openLabelPreview('PATIENT C (MASKED)', 'RN-XXXX03')">🏷️ Print Label</button>
+                            <button class="btn btn-purple" onclick="openWorksheetPreview('PATIENT C (MASKED)', 'RN-XXXX03')">📄 Print Worksheet</button>
+                            <button class="btn btn-purple" onclick="openClinicalFor('PATIENT C (MASKED)')">📋 Clinical</button>
+                            <button class="btn btn-blue" onclick="openHistoryPreview('PATIENT C (MASKED)', 'RN-XXXX03')">📜 History</button>
+                            <button class="btn btn-red" onclick="openAmendModal('visit-100', 'PATIENT C (MASKED)')">✏️ Amend</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: DISPENSING WORKBENCH -->
+            <div id="mod-dispense" class="module-view">
+                <div style="background:#ecf0f1; padding:12px; border-radius:6px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        <strong id="disp-patient-title" style="font-size:15px;">Rx: PATIENT A (MASKED) (RN: RN-XXXX01)</strong>
+                        <div style="font-size:12px; color:#475569;">Date: 10/12/2026 | 9g max per sachet | Packaging Capacity: 28 sachets/pack</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn btn-orange" onclick="openLabelPreview(currentDispPatient, currentDispRn)">🏷️ Preview Label</button>
+                        <button class="btn btn-purple" onclick="openWorksheetPreview(currentDispPatient, currentDispRn)">📄 Preview Worksheet</button>
+                    </div>
+                </div>
+
+                <!-- STEP 1: REGIME BUILDER -->
+                <div style="border:1px solid #cbd5e1; padding:12px; border-radius:6px; margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:#2c3e50;">Step 1: Formulation Regime (Frequency &amp; Duration)</strong>
+                        <button class="btn btn-orange" onclick="resetDispenseStep1()">↺ Reset Groups / Modify Regimes</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1.2fr 1fr 1.5fr; gap:8px;">
+                        <div>
+                            <label class="field-lbl">Frequency:</label>
+                            <select id="disp-freq" onchange="recalcDispense()" onfocus="inspect('disp_freq')">
+                                <option value="1" data-label="OD">OD (Once Daily — 1x/day)</option>
+                                <option value="2" data-label="BD" selected>BD (Twice Daily — 2x/day)</option>
+                                <option value="3" data-label="TDS">TDS (Three Times Daily — 3x/day)</option>
+                                <option value="0.5" data-label="EOD">EOD (Every Other Day — 0.5x/day)</option>
+                                <option value="0.142857" data-label="QW">QW (Once Weekly — 1/7x/day)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-lbl">Duration (Days):</label>
+                            <input type="number" id="disp-days" value="14" min="1" oninput="recalcDispense()" onfocus="inspect('disp_freq')">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Special Direction / Indication:</label>
+                            <input type="text" id="disp-purpose" value="After meals" oninput="recalcDispense()" placeholder="e.g. PRN Cough">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: BARCODE SCANNER & WEIGHING -->
+                <div class="group-banner">
+                    <span id="disp-group-header">BD (14 DAYS) — After meals</span>
+                    <span class="group-stats" id="disp-group-stats">1 + 1 = 2 ITEMS | 4.5g/dose | 28 PACK | 126G TOTAL</span>
+                </div>
+
+                <div style="background:#e8f4f8; padding:10px; border-radius:0 0 6px 6px; margin-bottom:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <strong style="font-size:12.5px;">Scan Barcode / HKB:</strong>
+                    <input type="text" id="herb-scan-box" placeholder="Type F1, S12, or F5 & press Enter..." style="flex:1; min-width:150px; border:2px solid #3498db;" onfocus="inspect('barcode_scan')" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHerbBoxEnter();}">
+                    <button class="btn btn-blue" onclick="addSampleHerb('F1', 'Liu Wei Di Huang Wan 六味地黄丸', 3.0, 6.0, 3.0)">+ Scan F1</button>
+                    <button class="btn btn-blue" onclick="addSampleHerb('S12', 'Huang Qi 黄芪', 1.5, 4.5, 1.5)">+ Scan S12</button>
+                    <button class="btn btn-blue" onclick="addSampleHerb('F5', 'Bu Zhong Yi Qi Tang 补中益气汤', 2.0, 5.0, 2.5)">+ Scan F5</button>
+                    <button class="btn btn-orange" onclick="openLinkBarcodeModal()">🔗 Link Barcode</button>
+                </div>
+
+                <table class="sim-table">
+                    <thead>
+                        <tr>
+                            <th>Herb Name</th>
+                            <th>Recommended (g/day)</th>
+                            <th>Actual Dose (g/intake)</th>
+                            <th>Total Dispensed (g)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="disp-herb-tbody"></tbody>
+                </table>
+
+                <div style="margin-top:12px;">
+                    <label class="field-lbl">Prescribing Practitioner / Doctor:</label>
+                    <input type="text" id="disp-doc" value="Practitioner A (Masked)" oninput="recalcDispense()" style="margin-bottom:8px;">
+                    <label class="field-lbl">Clinical Intervention / Dispensing Notes (Auto-populated when daily dose breaches limits):</label>
+                    <textarea id="disp-notes" rows="2" placeholder="Automatically fills when daily dose exceeds supplier upper limit..." onfocus="inspect('auto_intervene')"></textarea>
+                </div>
+
+                <div style="text-align:right; margin-top:12px;">
+                    <button class="btn btn-green" style="padding:10px 18px; font-size:13.5px;" onclick="finalizeDispenseSim()">💾 Finalize &amp; Save Dispensation (FEFO Kaunter Deduction)</button>
+                </div>
+            </div>
+
+            <!-- MODULE 3: CLINICAL WORKUP (CP1 / CP2 / COUNSELING) -->
+            <div id="mod-clinical" class="module-view">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                    <div>
+                        <strong>📋 Clinical Workup &amp; Documentation Hub</strong>
+                        <div style="font-size:12px; color:#64748b;">Patient: <strong id="clin-patient-name">PATIENT A (MASKED)</strong> | Episode #<span id="clin-ep-num">1</span></div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn btn-indigo" onclick="openClinicalLogModal()">📂 View Past Records</button>
+                        <button class="btn btn-green" onclick="startFollowUpSim()">➕ New Follow-Up</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <button id="clin-mode-cp1" class="btn btn-purple" onclick="setClinMode('cp1')">📝 CP1 + Counseling Form (Initial Visit)</button>
+                    <button id="clin-mode-cp2" class="btn btn-gray" onclick="setClinMode('cp2')">📊 CP2 Flowsheet (Append Mode)</button>
+                </div>
+
+                <div id="clin-panel-cp1">
+                    <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:12px; border-radius:6px; margin-bottom:10px;">
+                        <strong style="font-size:12px; color:#8e44ad;">1. Biodata, Diagnosis &amp; Allergies (Auto-fills Counseling, CP1 &amp; CP2)</strong>
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
+                            <div><label class="field-lbl">Diagnosis:</label><input type="text" id="clin-diag" value="Post-Chemotherapy Fatigue"></div>
+                            <div><label class="field-lbl">Allergies:</label><input type="text" id="clin-allergy" value="NKDA"></div>
+                            <div><label class="field-lbl">Weight (kg) / Height (cm):</label><input type="text" value="56.5 kg / 160 cm"></div>
+                        </div>
+                    </div>
+                    <div style="background:#ebf5fb; border:1px solid #aed6f1; padding:12px; border-radius:6px; margin-bottom:10px;">
+                        <strong style="font-size:12px; color:#2c3e50;">2. Counseling Checklist (HKBPP/TCM/FRM/002 REV 01)</strong>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12.5px; margin-top:6px;">
+                            <label><input type="checkbox" checked> Indication of TCM</label>
+                            <label><input type="checkbox" checked> Preparation &amp; Decoction</label>
+                            <label><input type="checkbox" checked> Administration &amp; Storage</label>
+                            <label><input type="checkbox"> Possible Side Effects / ADR</label>
+                            <label><input type="checkbox" checked> Diet Restrictions</label>
+                            <label><input type="checkbox"> Other Instructions</label>
+                        </div>
+                        <div style="margin-top:8px;">
+                            <label class="field-lbl">Pharmacist Notes:</label>
+                            <input type="text" id="clin-notes-input" value="Patient counselled on decoction timing and warm water intake.">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="clin-panel-cp2" style="display:none;">
+                    <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px; border-radius:6px; margin-bottom:10px; font-size:12px;">
+                        <strong>📊 Existing CP2 Flowsheet Columns (Append Mode):</strong><br>
+                        <span id="cp2-cols-list">Col 1: 12/11/2026 (BP: 122/78, Hb: 11.2, SCr: 68)</span>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px;">
+                        <div><label class="field-lbl">Lab Date:</label><input type="date" id="cp2-date" value="2026-12-10"></div>
+                        <div><label class="field-lbl">BP (mmHg):</label><input type="text" id="cp2-bp" value="118/76"></div>
+                        <div><label class="field-lbl">Hb (g/dL):</label><input type="number" step="0.1" id="cp2-hb" value="11.8"></div>
+                        <div><label class="field-lbl">SCr (umol/L):</label><input type="number" id="cp2-scr" value="65"></div>
+                    </div>
+                    <div style="background:#faf5ff; border:1px solid #e9d5ff; padding:10px; border-radius:6px;">
+                        <strong style="font-size:12px; color:#6b21a8;">Section D: Pharmaceutical Care Plan (PCI)</strong>
+                        <input type="text" value="Issue: Mild dry mouth → Rec: Increase warm water intake; Outcome: Resolved" style="margin-top:6px;">
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; margin-top:14px;">
+                    <button class="btn btn-blue" onclick="inspect('clin_draft'); showToast('💾 Draft saved to database (supports offline browser fallback).')">💾 Save Draft</button>
+                    <button class="btn btn-green" onclick="finalizeClinicalSim()">🔒 Finalize &amp; Print PDF</button>
+                </div>
+            </div>
+
+            <!-- MODULE 4: INVENTORY & FEFO HUB -->
+            <div id="mod-inventory" class="module-view">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+                    <button class="btn btn-green" onclick="showInvTab('stockin')">📥 Stock In</button>
+                    <button class="btn btn-orange" onclick="showInvTab('transfer')">🚚 FEFO Transfer to Kaunter</button>
+                    <button class="btn btn-blue" onclick="showInvTab('adjust')">⚖️ Kaunter Adjust / KEW.PS-10</button>
+                    <button class="btn btn-purple" onclick="showInvTab('check')">📋 Master Stock Check</button>
+                    <button class="btn btn-navy" onclick="showInvTab('reports')">📊 Bin Card &amp; Forecast</button>
+                </div>
+
+                <!-- SUBTAB: STOCK IN -->
+                <div id="inv-stockin">
+                    <strong style="font-size:14px;">📥 Receive Supplier Stock Intake (Supports Offline Queue)</strong>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                        <div>
+                            <label class="field-lbl">Herb / Formulation:</label>
+                            <select id="si-herb" onchange="autoPackSize(this)">
+                                <option value="F" selected>F1 - Liu Wei Di Huang Wan (Formula → 200g/btl)</option>
+                                <option value="S">S12 - Huang Qi (Single → 100g/btl)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-lbl">Destination Store Room:</label>
+                            <select id="si-loc">
+                                <option>Main Store</option>
+                                <option>Substor</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-lbl">Batch Number:</label>
+                            <input type="text" id="si-batch" value="ST-2026-88A">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Expiry Date:</label>
+                            <input type="date" id="si-exp" value="2028-06-30">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Whole Bottles Received:</label>
+                            <input type="number" id="si-qty" value="10" min="1">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Grams per Bottle (Auto-calculated):</label>
+                            <input type="number" id="si-gpb" value="200">
+                        </div>
+                    </div>
+                    <button class="btn btn-green" style="margin-top:12px;" onclick="execStockInSim()">💾 Save &amp; Log Stock Transaction</button>
+                </div>
+
+                <!-- SUBTAB: FEFO TRANSFER -->
+                <div id="inv-transfer" style="display:none;">
+                    <strong style="font-size:14px;">🚚 Issue FEFO Bottle Transfer to Kaunter</strong>
+                    <div style="background:#ebf5fb; border-left:4px solid #3498db; padding:10px; margin:10px 0; font-size:12.5px;">
+                        💡 <strong>FEFO Suggestion:</strong> Pull from <strong>Main Store</strong>. Batch <code>ST-2025-11B</code> expires earliest (<strong>15/03/2027</strong>) with <strong id="ms-f1-bal">6</strong> bottles available.<br>
+                        <em>Also auto-creates a Telegram PC Pick List item so store runners can collect it on mobile!</em>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div><label class="field-lbl">Source Room:</label><select><option>Main Store (Earliest Exp: 15/03/2027)</option><option>Substor (12 btl — Exp: 20/11/2027)</option></select></div>
+                        <div><label class="field-lbl">Bottles to Move to Kaunter:</label><input type="number" id="trf-qty" value="2" min="1" max="6"></div>
+                    </div>
+                    <button class="btn btn-orange" style="margin-top:12px;" onclick="execTransferSim()">🚀 Execute Secure Transfer</button>
+                </div>
+
+                <!-- SUBTAB: KAUNTER ADJUST -->
+                <div id="inv-adjust" style="display:none;">
+                    <strong style="font-size:14px;">⚖️ External Transfers &amp; QC Adjustments (Kaunter)</strong>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                        <div>
+                            <label class="field-lbl">Reason / Category:</label>
+                            <select id="adj-reason"><option>External Transfer Out</option><option>QC Quality Testing</option><option>Spoilage / Breakage</option></select>
+                        </div>
+                        <div><label class="field-lbl">Bottles / Loose Grams:</label><input type="text" id="adj-qty-str" value="1 btl + 0g"></div>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:12px;">
+                        <button class="btn btn-blue" onclick="execAdjustSim()">🔒 Execute &amp; Queue KEW.PS-10</button>
+                        <button class="btn btn-green" onclick="openKewPs10Modal()">🖨️ Generate KEW.PS-10 Form</button>
+                    </div>
+                </div>
+
+                <!-- SUBTAB: STOCK CHECK -->
+                <div id="inv-check" style="display:none;">
+                    <strong style="font-size:14px;">📋 Master Physical Stock Check (Global Room Lock)</strong>
+                    <div style="display:flex; gap:8px; margin:8px 0; font-size:12px;">
+                        <span style="background:#d1fae5; color:#065f46; padding:4px 8px; border-radius:4px; font-weight:bold;">✅ Main Store (42/42)</span>
+                        <span style="background:#d1fae5; color:#065f46; padding:4px 8px; border-radius:4px; font-weight:bold;">✅ Substor (18/18)</span>
+                        <span id="kaunter-chk-badge" style="background:#fee2e2; color:#991b1b; padding:4px 8px; border-radius:4px; font-weight:bold;">⏳ Kaunter (35/36)</span>
+                    </div>
+                    <table class="sim-table">
+                        <thead><tr><th>Code</th><th>Herb</th><th>System Bal</th><th>Physical Count</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>F1</strong></td>
+                                <td>Liu Wei Di Huang Wan</td>
+                                <td>3 btls + 45.0g</td>
+                                <td><input type="number" id="chk-f1-btl" placeholder="btls" style="width:70px;" oninput="checkAuditReady()"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button id="btn-master-fin" class="btn btn-gray" disabled onclick="inspect('inv_check'); showToast('🔒 Master Audit Finalized across ALL rooms! Bin cards reconciled.')">⚠️ Please Fill Remaining (1 Uncounted)</button>
+                </div>
+
+                <!-- SUBTAB: BIN CARD & FORECAST -->
+                <div id="inv-reports" style="display:none;">
+                    <strong style="font-size:14px;">🗂️ Digital Master Bin Card (F1 — Main Store)</strong>
+                    <table class="sim-table" id="bincard-table">
+                        <thead><tr><th>Date</th><th>Batch</th><th>Action</th><th>IN (+)</th><th>OUT (-)</th><th>Balance</th><th>Operator</th></tr></thead>
+                        <tbody>
+                            <tr style="color:#c0392b;"><td>01/12/2026</td><td>ST-2025-11B</td><td>Receive from Supplier</td><td>8 btl</td><td>-</td><td>8 btl</td><td>Staff A</td></tr>
+                            <tr style="color:#2980b9;"><td>05/12/2026</td><td>ST-2025-11B</td><td>Issue to Kaunter</td><td>-</td><td>2 btl</td><td>6 btl</td><td>Staff B</td></tr>
+                        </tbody>
+                    </table>
+                    <button class="btn btn-teal" onclick="openForecastModal()">📈 Open Purchase Runway Forecast &amp; PO Generator</button>
+                </div>
+            </div>
+
+            <!-- MODULE 5: TELEGRAM FLOOR BOT SIMULATOR -->
+            <div id="mod-telegram" class="module-view">
+                <div class="phone-frame">
+                    <div class="tg-header">
+                        <span>🤖 Facility_TCM_Bot</span>
+                        <span style="font-size:11px; opacity:0.85;">online</span>
+                    </div>
+                    <div class="tg-chat" id="tg-chat-box">
+                        <div class="tg-msg-bot">👋 Linked to <strong>Staff A (Masked)</strong>! Tap any button on the floor keypad below or type an HKB code (e.g. <code>F1</code>):</div>
+                    </div>
+                    <div class="tg-input-row">
+                        <input type="text" id="tg-text-input" placeholder="Type F1, S12, or quantity..." onkeydown="if(event.key==='Enter') sendTgText()">
+                        <button class="btn btn-blue" onclick="sendTgText()">Send</button>
+                    </div>
+                    <div class="tg-keyboard">
+                        <button class="tg-kb-btn" onclick="pressTgBtn('🌍 Stock Balance')">🌍 Stock Balance</button>
+                        <button class="tg-kb-btn" onclick="pressTgBtn('📦 PC Pick Lists')">📦 PC Pick Lists</button>
+                        <button class="tg-kb-btn" onclick="pressTgBtn('📥 Stock In')">📥 Stock In</button>
+                        <button class="tg-kb-btn" onclick="pressTgBtn('🔄 Stock Transfer')">🔄 Stock Transfer</button>
+                        <button class="tg-kb-btn" onclick="pressTgBtn('⚖️ Counter Adjust')">⚖️ Counter Adjust</button>
+                        <button class="tg-kb-btn" onclick="pressTgBtn('📋 Stock Check')">📋 Stock Check</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================== RIGHT: CONTEXTUAL EXPLANATION INSPECTOR ==================== -->
+    <aside class="guide-panel">
+        <div class="guide-header">
+            <span>💡 Button &amp; Workflow Inspector</span>
+            <span style="font-size:11px; opacity:0.9;">Click any button</span>
+        </div>
+        <div class="guide-body">
+            <div class="inspector-box" id="inspector-card">
+                <h4 id="ins-title">👋 Every Button is Interactive!</h4>
+                <p id="ins-desc">Click any button, modal trigger, print preview, or Telegram keypad button on the left. Every single button opens its corresponding form, preview, or workflow and updates this guide.</p>
+            </div>
+
+            <strong style="font-size:12px; color:#64748b; text-transform:uppercase; display:block; margin-bottom:6px;">Quick Reference — Click to Inspect:</strong>
+            <ul class="legend-list" id="legend-items">
+                <li onclick="inspect('roster')">
+                    <strong>🔒 Lock Shift Roster</strong>
+                    <span>Saves Duty Practitioner, Prepared By &amp; Dispensed By to ClinicSetting; auto-clears next day.</span>
+                </li>
+                <li onclick="inspect('btn_dispense')">
+                    <strong>💊 Dispense &amp; Auto-Intervention</strong>
+                    <span>Validates daily dose (dose × freq) against supplier limits and deducts Kaunter stock via FEFO.</span>
+                </li>
+                <li onclick="inspect('btn_amend')">
+                    <strong>✏️ Amend Finalized Rx</strong>
+                    <span>Requires clinical reason, refunds powder to Kaunter, logs audit snapshot, and reopens Step 2.</span>
+                </li>
+                <li onclick="inspect('inv_transfer')">
+                    <strong>🚚 FEFO Transfer &amp; PC Pick Lists</strong>
+                    <span>Picks earliest-expiring store batch and pushes a live checklist to staff Telegram phones.</span>
+                </li>
+                <li onclick="inspect('backup')">
+                    <strong>⚠️ End Shift Backup</strong>
+                    <span>Flushes SQLite WAL checkpoint and saves a timestamped snapshot (3-hour cooldown lock).</span>
+                </li>
+            </ul>
+        </div>
+    </aside>
+</div>
+
+<!-- UNIVERSAL INTERACTIVE MODAL -->
+<div class="modal-backdrop" id="universal-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h3 id="modal-title" style="color:#1e293b; font-size:16px;">Preview</h3>
+            <button class="btn btn-red" onclick="closeModal()">✖ Close</button>
+        </div>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<script>
+    const INSPECT_DATA = {
+        roster: {
+            title: "👥 Active Shift Personnel & Duty Roster",
+            desc: "Locks the Duty Practitioner, Prepared By, and Dispensed By staff across all clinic workstations for the current date. When midnight passes (shift_roster_date != today), the system automatically marks un-dispensed visits from yesterday as 'Absent' and resets the roster."
+        },
+        patient_search: {
+            title: "🔍 Patient Search & New Profile Drawer",
+            desc: "Searches patients by Name, RN, or IC. Even when AES-256 encryption is enabled, salted HMAC-SHA256 trigram blind indexes allow instant partial-match search. Deceased patients are blocked from queueing; Defaulted patients trigger a reactivation confirmation modal (which increments their Episode Number)."
+        },
+        btn_dispense: {
+            title: "💊 Dispense Workbench (Step 1 & Step 2)",
+            desc: "Step 1 sets Frequency (OD, BD, TDS, EOD, QW) and Duration. Step 2 scans supplier barcodes, checks daily dose against SupplierDosageLimit, calculates sachets (max 9g per sachet) and packs (default 28 sachets/pack), and deducts Kaunter grams via FEFO on save."
+        },
+        btn_nomeds: {
+            title: "🩺 Consult Only (No Meds)",
+            desc: "Marks a patient as Present for consultation/review without prescribing herbs. Still counts toward total present patient visits in the monthly Usage Matrix."
+        },
+        btn_label: {
+            title: "🏷️ Print Thermal Labels (90mm × 60mm)",
+            desc: "Generates 2-column herb labels with auto-scaling font sizes. Automatically splits labels if total sachets exceed packaging capacity (28), plus prints 1 extra pharmacy copy."
+        },
+        btn_worksheet: {
+            title: "📄 Print Worksheet & Sheet B",
+            desc: "Prints Section 1 (Rx details & sachet instructions), Section 2 (Sheet B cumulative gram scale weights per round), and Section 3 (Customer Copy). Includes a Duplex button that inserts a blank spacer page when S1+S2 occupy an odd number of pages."
+        },
+        btn_clinical: {
+            title: "📋 Clinical Workup (CP1 / Counseling / CP2)",
+            desc: "Opens the unified clinical modal. Initial 'New' visits generate both the Counseling Form (HKBPP/TCM/FRM/002) and CP1 Form. Follow-up visits append new lab columns (up to 10), ward medications, and PCI rows onto the 2-page CP2 Flowsheet."
+        },
+        btn_history: {
+            title: "📜 Longitudinal Patient History",
+            desc: "Displays all non-deleted visits, dispensed formulas, and reprint buttons for past labels and worksheets."
+        },
+        btn_amend: {
+            title: "✏️ Amend Finalized Prescription",
+            desc: "Requires a mandatory clinical justification. Atomically refunds the dispensed grams back to Kaunter, records a JSON snapshot in PrescriptionCorrectionLog, and restores the scanned herbs into Step 2."
+        },
+        merge_btn: {
+            title: "🔀 Merge Customer Records",
+            desc: "Combines duplicate patient profiles: backfills missing IC/RN/phone data into the primary profile, re-links all DailyVisits, ClinicalAssessments, and CP2 logs, and deletes the duplicate."
+        },
+        inv_hub_btn: {
+            title: "📦 Inventory Control Hub",
+            desc: "Central warehouse dashboard showing expired batches, 180-day expiry runway risk watchlist, Stock-In, FEFO Transfers, Kaunter Adjustments, Bin Cards, and Purchase Forecasting."
+        },
+        backup: {
+            title: "⚠️ End Shift Backup",
+            desc: "Executes PRAGMA wal_checkpoint(TRUNCATE) to flush all SQLite WAL transactions into db.sqlite3, then copies a timestamped backup into db_backups/ (retaining the 5 most recent snapshots). Locked for 3 hours after each run."
+        },
+        tg_link: {
+            title: "🤖 Link Personal Telegram Account",
+            desc: "Generates a single-use, 10-minute SHA-256 hashed QR deep link so staff can pair their personal Telegram phone with their clinic user account."
+        },
+        disp_freq: {
+            title: "⏱️ Frequency Multiplier & Sachet Math",
+            desc: "Multipliers are configurable in Admin (e.g., BD = 2, EOD = 0.5, QW = 1/7). If total dose per intake exceeds 9g, the system splits each intake into multiple sachets (ceil(dose / 9))."
+        },
+        barcode_scan: {
+            title: "📸 Supplier Barcode Scanner",
+            desc: "Zapping a supplier bottle barcode automatically identifies the herb, brand (Sun Ten, KPC, ITP), and supplier-specific upper/lower daily dose limits."
+        },
+        auto_intervene: {
+            title: "⚠️ Auto-Intervention Engine",
+            desc: "When daily dose (intake × frequency) exceeds the supplier's upper limit (or falls below lower limit if enabled in ClinicSetting), the system automatically drafts the 'Confirmed with Doctor...' clinical intervention note."
+        },
+        reset_groups: {
+            title: "↺ Reset Groups / Modify Regimes",
+            desc: "Auto-saves your already-scanned herbs to browser sessionStorage before returning to Step 1 so you can change frequency or duration without re-scanning."
+        },
+        link_barcode: {
+            title: "🔗 Link New Barcode Popup",
+            desc: "Opens the Django Admin SupplierBarcode popup window so you can bind an unrecognized vendor barcode on the spot without losing your dispensing session."
+        },
+        new_followup: {
+            title: "➕ New Follow-Up Session",
+            desc: "Preserves static patient biodata and medical history from the initial visit while starting a fresh Counseling checklist and appending a new column to CP2."
+        },
+        clin_draft: {
+            title: "💾 Save Clinical Draft",
+            desc: "Saves work-in-progress clinical notes as a Draft (with localStorage offline fallback) so another pharmacist can resume and finalize it later."
+        },
+        clin_final: {
+            title: "🔒 Finalize & Print Clinical PDF",
+            desc: "Locks the clinical assessment as Finalized and opens print-ready A4 templates for Counseling, CP1, or 2-page CP2."
+        },
+        inv_stockin: {
+            title: "📥 Supplier Stock-In & Offline Queue",
+            desc: "Auto-fills pack size (200g for Formula 'F', 100g for Single 'S'). If Wi-Fi drops, submissions queue safely in localStorage and sync when reconnected."
+        },
+        inv_transfer: {
+            title: "🚚 FEFO Transfer & PC Pick Lists",
+            desc: "Suggests the room and batch with the earliest expiry date. Executing a transfer updates Kaunter stock and adds an item to today's Telegram PC Pick List."
+        },
+        inv_adjust: {
+            title: "⚖️ Kaunter Adjustment & KEW.PS-10",
+            desc: "Handles external facility loans/transfers, QC sampling, or breakage at Kaunter, and queues items to print the official Malaysian government KEW.PS-10 form."
+        },
+        inv_check: {
+            title: "📋 Master Stock Check (All-Rooms Lock)",
+            desc: "Supports multi-staff live draft counting across all rooms (Web + Telegram). Finalization stays locked until every room reaches 100% counted."
+        },
+        inv_reports: {
+            title: "📊 Digital Bin Card & Purchase Forecast",
+            desc: "Color-coded Digital Bin Card (Red = Stock In, Blue = Stock Out, Green = Audit) plus Runway Forecasting across 3M/6M/9M/12M historical usage."
+        },
+        tg_bot: {
+            title: "📱 Telegram Floor Assistant",
+            desc: "Lets warehouse staff check stock balances, tick off PC Pick Lists, log Stock-In, execute FEFO Transfers, adjust Kaunter, and count Stock Check batches directly from their phone."
+        }
+    };
+
+    function inspect(key) {
+        const item = INSPECT_DATA[key];
+        if (!item) return;
+        document.getElementById('ins-title').textContent = item.title;
+        document.getElementById('ins-desc').textContent = item.desc;
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('sim-toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4500);
+    }
+
+    function openModal(title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('universal-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('universal-modal').style.display = 'none';
+    }
+
+    function switchModule(modName, btn) {
+        document.querySelectorAll('.module-view').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.mod-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('mod-' + modName).classList.add('active');
+        if (btn) btn.classList.add('active');
+
+        const titles = {
+            queue: '🖥️ Live Screen: Daily Queue Control Dashboard (/)',
+            dispense: '💊 Live Screen: Dispensing Workbench (/dispense/<uuid>/)',
+            clinical: '📋 Live Screen: Clinical Workup Modal (CP1 / CP2 / Counseling)',
+            inventory: '📦 Live Screen: Inventory & FEFO Control Hub (/inventory/)',
+            telegram: '📱 Live Screen: Staff Telegram Floor Bot (@Facility_TCM_Bot)'
+        };
+        document.getElementById('sim-screen-title').textContent = titles[modName] || '';
+        if (modName === 'telegram') inspect('tg_bot');
+        if (modName === 'dispense') inspect('btn_dispense');
+        if (modName === 'clinical') inspect('btn_clinical');
+        if (modName === 'inventory') inspect('inv_hub_btn');
+    }
+
+    // --- INTERACTIVE MODALS FOR EVERY BUTTON ---
+    let isTgLinked = false;
+    let tgLinkedHandle = "@staff_tg_masked";
+
+    function generateDummyQrSvg() {
+        // Generates a clean, realistic QR-style matrix SVG for visual training
+        const pattern = [
+            "1111111010101111111",
+            "1000001001101000001",
+            "1011101011001011101",
+            "1011101000101011101",
+            "1011101010101011101",
+            "1000001011001000001",
+            "1111111010101111111",
+            "0000000011010000000",
+            "1011011101101101011",
+            "0101100010110010100",
+            "1100111011001110110",
+            "0000000010110101001",
+            "1111111001101011101",
+            "1000001010011100101",
+            "1011101011100101110",
+            "1011101001011010011",
+            "1011101010110111001",
+            "1000001001101001100",
+            "1111111011010110111"
+        ];
+        let rects = "";
+        for (let r = 0; r < pattern.length; r++) {
+            for (let c = 0; c < pattern[r].length; c++) {
+                if (pattern[r][c] === "1") {
+                    rects += `<rect x="${c * 8 + 8}" y="${r * 8 + 8}" width="8" height="8" fill="#0f172a"/>`;
+                }
+            }
+        }
+        return `<svg width="168" height="168" viewBox="0 0 168 168" style="border:2px solid #cbd5e1; border-radius:6px; background:#fff; padding:4px;">${rects}</svg>`;
+    }
+
+    function updateDashboardTgStatus() {
+        const slot = document.getElementById('tg-link-status-slot');
+        if (!slot) return;
+        if (isTgLinked) {
+            slot.innerHTML = `<a href="#" onclick="openTgQrModal(); return false;" style="color:#27ae60; text-decoration:none; font-weight:bold;" title="Click to manage or unlink Telegram">✅ Telegram Linked (${tgLinkedHandle})</a>`;
+        } else {
+            slot.innerHTML = `<a href="#" onclick="openTgQrModal(); return false;" style="color:#2980b9; text-decoration:underline; font-weight:bold;">🤖 Link Telegram</a>`;
+        }
+    }
+
+    function openTgQrModal() {
+        inspect('tg_link');
+        if (isTgLinked) {
+            openModal('🤖 Link Personal Telegram Account (/account/telegram-link/)', `
+                <div style="text-align:center; padding:10px;">
+                    <p style="color:#27ae60; font-weight:bold; font-size:15px; margin-bottom:10px;">✅ Linked to Telegram (${tgLinkedHandle})</p>
+                    <p style="font-size:12.5px; color:#475569; margin-bottom:14px;">Your personal Telegram chat ID is bound to <strong>staff_user_01</strong>. You can now use all 6 inventory commands on your phone.</p>
+                    <div style="display:flex; gap:10px; justify-content:center;">
+                        <button class="btn btn-teal" onclick="closeModal(); switchModule('telegram', document.querySelectorAll('.mod-btn')[4]);">📱 Open Telegram Floor Bot</button>
+                        <button class="btn btn-red" onclick="unlinkTelegramSim()">Unlink Telegram</button>
+                    </div>
+                </div>
+            `);
+            return;
+        }
+
+        openModal('🤖 Link Personal Telegram Account (/account/telegram-link/)', `
+            <div style="text-align:center; padding:6px;">
+                <p style="font-size:13px; margin-bottom:10px;"><strong>Step 1:</strong> Scan this single-use QR code with your phone camera (expires in 10 minutes):</p>
+                <div style="margin:0 auto;">${generateDummyQrSvg()}</div>
+                <p style="font-size:12px; color:#475569; margin-top:10px;">
+                    Or tap directly on mobile: <a href="#" onclick="completeManualTgLink(); return false;" style="color:#2563eb; font-weight:bold;">https://t.me/Facility_TCM_Bot?start=TOKEN_XXXX</a>
+                </p>
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; margin:12px 0; text-align:left; font-size:12px;">
+                    <strong>Manual Steps on Phone:</strong><br>
+                    1. Scan the QR code (or tap the link above) to open <strong>@Facility_TCM_Bot</strong> in Telegram.<br>
+                    2. Tap <strong>START</strong> at the bottom of the Telegram chat.<br>
+                    3. The bot claims the single-use SHA-256 token and replies <em>"✅ Linked to Staff A (Masked)!"</em>
+                </div>
+                <button class="btn btn-green" style="padding:9px 16px; font-size:13px;" onclick="completeManualTgLink()">✅ Simulate Scan &amp; Tap START in Telegram</button>
+            </div>
+        `);
+    }
+
+    function completeManualTgLink() {
+        isTgLinked = true;
+        updateDashboardTgStatus();
+        openTgQrModal(); // Re-render modal showing "✅ Linked to Telegram (@staff_tg_masked)" just like telegram_link.html
+        showToast('✅ Telegram linked! Dashboard header updated to "✅ Telegram Linked (@staff_tg_masked)".');
+    }
+
+    function unlinkTelegramSim() {
+        isTgLinked = false;
+        updateDashboardTgStatus();
+        closeModal();
+        showToast('ℹ️ Telegram account unlinked. Dashboard reset to "🤖 Link Telegram".');
+    }
+
+    function openMergeModal() {
+        inspect('merge_btn');
+        openModal('🔀 Merge Duplicate Customer Profiles (/api/merge-patients/)', `
+            <p style="font-size:13px; margin-bottom:10px;">Combine duplicate patient records safely. All DailyVisits, ClinicalAssessments, and CP2 logs transfer to the Primary record:</p>
+            <label class="field-lbl">1. Customer to KEEP (Primary):</label>
+            <select style="margin-bottom:10px;"><option>PATIENT A (MASKED) | RN: RN-XXXX01 | IC: XXXXXX-XX-XXXX</option></select>
+            <label class="field-lbl">2. Duplicate Customer to REMOVE:</label>
+            <select style="margin-bottom:14px;"><option>PATIENT A [DUP] | RN: - | IC: XXXXXX-XX-XXXX</option></select>
+            <button class="btn btn-purple" onclick="closeModal(); showToast('✅ Merged duplicate profile into PATIENT A (MASKED) and re-linked 3 historical visits!');">Confirm Merge</button>
+        `);
+    }
+
+    function openQuickUpdateModal() {
+        inspect('patient_search');
+        openModal('✏️ Quick Update Patient Info (/api/quick-update-patient/)', `
+            <label class="field-lbl">Target Patient:</label>
+            <select id="qu-target" style="margin-bottom:10px;">
+                <option value="101">PATIENT A (MASKED)</option>
+                <option value="102">PATIENT B (MASKED)</option>
+            </select>
+            <label class="field-lbl">Updated RN (Registration Number):</label>
+            <input type="text" id="qu-rn" value="RN-XXXX01-REV" style="margin-bottom:10px;">
+            <label class="field-lbl">Updated IC / Passport Number:</label>
+            <input type="text" id="qu-ic" value="XXXXXX-XX-XXXX" style="margin-bottom:14px;">
+            <button class="btn btn-green" onclick="applyQuickUpdate()">💾 Save Updates</button>
+        `);
+    }
+
+    function applyQuickUpdate() {
+        const id = document.getElementById('qu-target').value;
+        const rn = document.getElementById('qu-rn').value;
+        const el = document.getElementById('rn-' + id);
+        if (el) el.textContent = rn;
+        closeModal();
+        showToast('✅ Patient RN/IC updated & HMAC-SHA256 blind indexes refreshed!');
+    }
+
+    function openLabelPreview(patientName, rn) {
+        inspect('btn_label');
+        const freqLabel = document.getElementById('disp-freq').selectedOptions[0].getAttribute('data-label');
+        const herbRows = dispHerbs.map(h => `<div><span>${h.name.split(' ')[0]}</span> <strong style="float:right;">${h.dose}g</strong></div>`).join('');
+        openModal(`🏷️ Thermal Label Preview (90mm × 60mm) — ${patientName}`, `
+            <p style="font-size:12.5px; color:#475569; margin-bottom:8px;">Patient: <strong>${patientName}</strong> (${rn}) • Auto-splits if total sachets &gt; 28 packs.</p>
+            <div class="thermal-label-preview">
+                <div class="thermal-label-head">Name of Herb/Formulation (g/SACHETS) ${freqLabel}</div>
+                <div class="thermal-label-grid">${herbRows || '<div>No herbs</div>'}</div>
+            </div>
+            <div style="text-align:center; margin-top:10px;">
+                <button class="btn btn-orange" onclick="closeModal(); showToast('🖨️ Sent 90mm × 60mm label job to thermal printer!')">🖨️ Print Labels</button>
+            </div>
+        `);
+    }
+
+    function openWorksheetPreview(patientName, rn) {
+        inspect('btn_worksheet');
+        const rows = dispHerbs.map((h, i) => `<tr><td>${i+1}</td><td>${h.name}</td><td>${h.dose}g</td><td>BD</td><td>14 DAYS</td><td>${(h.dose*2*14).toFixed(1)}g</td></tr>`).join('');
+        openModal(`📄 Preparation Worksheet & Sheet B — ${patientName}`, `
+            <div style="border:1px solid #000; padding:12px; font-size:12px;">
+                <div style="text-align:center; font-weight:bold; border-bottom:2px solid #000; padding-bottom:4px; margin-bottom:8px;">
+                    [FACILITY NAME] — PHARMACY T&amp;CM WORKSHEET
+                </div>
+                <div style="margin-bottom:8px;"><strong>Date:</strong> 10/12/2026 | <strong>Name:</strong> ${patientName} | <strong>RN:</strong> ${rn}</div>
+                <table class="sim-table">
+                    <thead><tr><th>No</th><th>Herb/Formulation</th><th>Dose/day</th><th>Freq</th><th>Duration</th><th>Total (g)</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+                <div style="margin-top:8px; font-weight:bold;">Sheet B (Accumulation Scale View): Round 1 → Cumulative Target: ${dispHerbs.reduce((a,b)=>a+b.dose*2*14, 0).toFixed(1)}g</div>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+                <button class="btn btn-gray" onclick="closeModal(); showToast('📄 Printed Single-Sided Worksheet!')">📄 Print Single-Sided</button>
+                <button class="btn btn-blue" onclick="closeModal(); showToast('📑 Printed Duplex Worksheet (auto-inserted blank spacer before Customer Copy)!')">📑 Print Duplex</button>
+            </div>
+        `);
+    }
+
+    function openHistoryPreview(patientName, rn) {
+        inspect('btn_history');
+        openModal(`📜 Longitudinal Herb & Formulation History — ${patientName}`, `
+            <div style="background:#ebf5fb; padding:10px; border-radius:6px; margin-bottom:10px; font-size:12.5px;">
+                <strong>Name:</strong> ${patientName} | <strong>RN:</strong> ${rn} | <strong>Status:</strong> Active | <strong>Total Visits:</strong> 3
+            </div>
+            <table class="sim-table">
+                <thead><tr><th>Visit Date</th><th>Type</th><th>Formulation</th><th>Total Dispensed</th><th>Reprint</th></tr></thead>
+                <tbody>
+                    <tr><td>10/12/2026</td><td>Scheduled</td><td>F1 + S12 (BD × 14d)</td><td>126.0g</td><td><button class="btn btn-orange" onclick="closeModal(); openLabelPreview('${patientName}', '${rn}')">🏷️ Label</button></td></tr>
+                    <tr><td>12/11/2026</td><td>Scheduled</td><td>F1 (BD × 14d)</td><td>84.0g</td><td><button class="btn btn-purple" onclick="closeModal(); openWorksheetPreview('${patientName}', '${rn}')">📄 Worksheet</button></td></tr>
+                </tbody>
+            </table>
+        `);
+    }
+
+    function openAmendModal(cardId, name) {
+        inspect('btn_amend');
+        openModal(`⚠️ Amend Finalized Prescription — ${name}`, `
+            <p style="font-size:12.5px; color:#555; margin-bottom:10px;">Reopening a finalized prescription atomically refunds the dispensed grams back to Kaunter and logs an immutable audit entry.</p>
+            <label class="field-lbl">Clinical Reason / Justification (Required):</label>
+            <textarea id="amend-reason-box" rows="3" style="margin-bottom:12px;">Prescriber adjusted dosage after consultation review</textarea>
+            <button class="btn btn-red" onclick="executeAmend('${cardId}', '${name}')">🔒 Authorize &amp; Unlock to Step 2</button>
+        `);
+    }
+
+    function executeAmend(cardId, name) {
+        const reason = document.getElementById('amend-reason-box').value.trim();
+        if (!reason) { alert('Reason is required.'); return; }
+        const card = document.getElementById(cardId);
+        if (card) {
+            card.className = 'queue-card';
+            card.innerHTML = `
+                <strong>${name}</strong> <span style="font-size:12px; color:#d97706; font-weight:bold;">| REOPENED FOR AMENDMENT</span>
+                <div class="actions-row">
+                    <button class="btn btn-green" onclick="openDispenseFor('${name}', 'RN-XXXX03')">💊 Resume Step 2 Dispense</button>
+                </div>
+            `;
+            document.getElementById('waiting-list').prepend(card);
+            updateQueueCounts();
+        }
+        closeModal();
+        showToast(`↺ Powder refunded to Kaunter & logged in PrescriptionCorrectionLog ("${reason}").`);
+    }
+
+    function openClinicalLogModal() {
+        inspect('btn_clinical');
+        openModal('📂 Global Clinical Workup & Forms Registry (/reports/clinical/)', `
+            <table class="sim-table">
+                <thead><tr><th>Date</th><th>Patient</th><th>Session</th><th>Status</th><th>Print PDF</th></tr></thead>
+                <tbody>
+                    <tr><td>10/12/2026</td><td>PATIENT A (MASKED)</td><td>Follow-up</td><td><span class="pill-tag" style="background:#27ae60;">Finalized</span></td><td><button class="btn btn-blue" onclick="showToast('🖨️ Opened Counseling Form PDF')">Counseling</button> <button class="btn btn-navy" onclick="showToast('🖨️ Opened 2-Page CP2 Flowsheet PDF')">CP2</button></td></tr>
+                    <tr><td>12/11/2026</td><td>PATIENT A (MASKED)</td><td>New</td><td><span class="pill-tag" style="background:#27ae60;">Finalized</span></td><td><button class="btn btn-purple" onclick="showToast('🖨️ Opened Initial CP1 Form PDF')">CP1</button></td></tr>
+                </tbody>
+            </table>
+        `);
+    }
+
+    function openLinkBarcodeModal() {
+        inspect('link_barcode');
+        openModal('🔗 Link New Supplier Barcode (/admin/daily_ops/supplierbarcode/add/)', `
+            <label class="field-lbl">Formulary Herb:</label>
+            <select id="lb-herb" style="margin-bottom:8px;">
+                <option value="F5">F5 - Bu Zhong Yi Qi Tang 补中益气汤</option>
+                <option value="S18">S18 - Dang Gui 当归</option>
+            </select>
+            <label class="field-lbl">Supplier:</label>
+            <select style="margin-bottom:8px;"><option>Sun Ten</option><option>KPC</option><option>ITP</option></select>
+            <label class="field-lbl">Scanned Barcode Tag:</label>
+            <input type="text" value="4710000998877" style="margin-bottom:12px;">
+            <button class="btn btn-green" onclick="closeModal(); addSampleHerb('F5', 'Bu Zhong Yi Qi Tang 补中益气汤', 2.0, 5.0, 2.5); showToast('✅ Barcode bound & added to dispensing table!');">💾 Save &amp; Add to Workbench</button>
+        `);
+    }
+
+    function openKewPs10Modal() {
+        inspect('inv_adjust');
+        openModal('🖨️ KEW.PS-10 — Borang Pesanan Dan Pengeluaran Stok', `
+            <div style="border:1.5px solid #000; padding:12px; font-size:12px;">
+                <div style="text-align:right; font-weight:bold;">KEW.PS-10</div>
+                <div style="text-align:center; font-weight:bold; margin-bottom:8px;">BORANG PESANAN DAN PENGELUARAN STOK (Ref: TRF-01/2026)</div>
+                <table class="sim-table">
+                    <thead><tr><th>No. Kod</th><th>Perihal Stok</th><th>Kuantiti Dipesan</th><th>Kuantiti Dikeluarkan</th><th>Catatan</th></tr></thead>
+                    <tbody><tr><td>F1</td><td>Liu Wei Di Huang Wan</td><td>1 btl</td><td>1 btl</td><td>External Transfer Out</td></tr></tbody>
+                </table>
+            </div>
+            <div style="text-align:center; margin-top:10px;">
+                <button class="btn btn-green" onclick="closeModal(); showToast('🖨️ Sent A4 Landscape KEW.PS-10 form to printer!')">🖨️ Print KEW.PS-10</button>
+            </div>
+        `);
+    }
+
+    function openForecastModal() {
+        inspect('inv_reports');
+        openModal('📈 Smart Procurement & Stock Runway Forecast (/inventory/purchasing-forecast/)', `
+            <table class="sim-table">
+                <thead><tr><th>Code</th><th>Herb</th><th>3M Avg/Mth</th><th>On Hand</th><th>Runway</th><th>Recommended (3M Target)</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>F1</strong></td><td>Liu Wei Di Huang Wan</td><td>420.0g</td><td>9 btl (1800g)</td><td>4.3 Mths</td><td>✅ Adequate</td></tr>
+                    <tr style="background:#fef2f2;"><td><strong>S12</strong></td><td>Huang Qi</td><td>650.0g</td><td>4 btl (400g)</td><td style="color:#dc2626; font-weight:bold;">0.6 Mths</td><td><strong>🛒 Order +16 Bottles</strong></td></tr>
+                </tbody>
+            </table>
+            <button class="btn btn-green" onclick="closeModal(); showToast('📄 Generated Purchase Recommendation REC-05/2026 (KLUS/FAR/B-02)!')">📄 Generate Recommendation Report (PO)</button>
+        `);
+    }
+
+    // --- MODULE 1 FUNCTIONS ---
+    function lockRoster() {
+        inspect('roster');
+        const prac = document.getElementById('roster-prac').value;
+        const prep = document.getElementById('roster-prep').value;
+        const disp = document.getElementById('roster-disp').value;
+        document.getElementById('disp-doc').value = prac;
+        showToast(`🔒 Shift Roster locked: Practitioner=${prac}, Prepared=${prep}, Dispensed=${disp}`);
+    }
+
+    function runBackupSim() {
+        inspect('backup');
+        const btn = document.getElementById('backup-btn');
+        btn.style.background = '#27ae60';
+        btn.textContent = '✅ Backup Secured (Locked 3h)';
+        btn.disabled = true;
+        showToast('🎉 SQLite WAL flushed & snapshot saved to db_backups/manual_backup_20261210.sqlite3!');
+    }
+
+    const SAMPLE_PATIENTS = [
+        { name: 'PATIENT A (MASKED)', rn: 'RN-XXXX01', ic: 'XXXXXX-XX-XXXX', status: 'Active' },
+        { name: 'PATIENT D (MASKED)', rn: 'RN-XXXX04', ic: 'XXXXXX-XX-XXXX', status: 'Defaulted' },
+        { name: 'PATIENT E (MASKED)', rn: 'RN-XXXX05', ic: 'XXXXXX-XX-XXXX', status: 'Active' }
+    ];
+
+    function handlePatientSearch(val) {
+        const box = document.getElementById('search-suggestions');
+        box.innerHTML = '';
+        const q = val.trim().toUpperCase();
+        if (!q) return;
+        const matches = SAMPLE_PATIENTS.filter(p => p.name.includes(q) || p.rn.includes(q) || p.ic.includes(q));
+        matches.forEach(p => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn ' + (p.status === 'Defaulted' ? 'btn-orange' : 'btn-blue');
+            b.textContent = (p.status === 'Defaulted' ? '⚠️ [DEFAULTED] ' : '👤 ') + `${p.name} (${p.rn})`;
+            b.onclick = () => {
+                document.getElementById('q-search-input').value = p.name;
+                box.innerHTML = '';
+                if (p.status === 'Defaulted') {
+                    showToast(`⚠️ ${p.name} is DEFAULTED. Clicking 'Add to Queue' will reactivate them as Episode #2.`);
+                }
+            };
+            box.appendChild(b);
+        });
+    }
+
+    function toggleNewDrawer() {
+        const d = document.getElementById('new-patient-drawer');
+        d.style.display = d.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function addPatientToQueue() {
+        const nameInput = document.getElementById('q-search-input');
+        const name = nameInput.value.trim().toUpperCase();
+        if (!name) { showToast('⚠️ Please type a patient name first.'); return; }
+        const rn = document.getElementById('new-rn').value.trim() || 'RN-XXXX99';
+        const vtype = document.getElementById('q-visit-type').value;
+        const id = 'visit-' + Date.now();
+        const card = document.createElement('div');
+        card.className = 'queue-card';
+        card.id = id;
+        card.innerHTML = `
+            <strong>${name}</strong> <span style="font-size:12px; color:#64748b;">| RN: ${rn} | Type: ${vtype} | Status: Pending</span>
+            <div class="actions-row">
+                <button class="btn btn-green" onclick="openDispenseFor('${name.replace(/'/g, "\\'")}', '${rn}')">💊 Dispense</button>
+                <button class="btn btn-teal" onclick="markNoMeds('${id}', '${name.replace(/'/g, "\\'")}')">🩺 Consult Only (No Meds)</button>
+                <button class="btn btn-orange" onclick="openLabelPreview('${name.replace(/'/g, "\\'")}', '${rn}')">🏷️ Label</button>
+                <button class="btn btn-purple" onclick="openWorksheetPreview('${name.replace(/'/g, "\\'")}', '${rn}')">📄 Worksheet</button>
+                <button class="btn btn-red" onclick="cancelVisit('${id}', '${name.replace(/'/g, "\\'")}')">❌ Cancel</button>
+            </div>
+        `;
+        document.getElementById('waiting-list').appendChild(card);
+        nameInput.value = '';
+        document.getElementById('new-patient-drawer').style.display = 'none';
+        updateQueueCounts();
+        showToast(`✅ ${name} added to today's queue (${vtype}).`);
+    }
+
+    function markNoMeds(cardId, name) {
+        inspect('btn_nomeds');
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        card.className = 'queue-card done';
+        card.innerHTML = `
+            <strong>${name}</strong> <span class="pill-tag" style="background:#2ecc71;">DONE</span> <span class="pill-tag" style="background:#16a085;">🩺 NO MEDS</span>
+            <div style="font-size:12px; color:#64748b; margin-top:2px;">[Consultation Only - No Meds]</div>
+        `;
+        document.getElementById('done-list').appendChild(card);
+        updateQueueCounts();
+        showToast(`🩺 ${name} marked Present (Consultation Only — No Meds).`);
+    }
+
+    function cancelVisit(cardId, name) {
+        const card = document.getElementById(cardId);
+        if (card) card.remove();
+        updateQueueCounts();
+        showToast(`🗑️ Soft-deleted ${name}'s visit (is_deleted=True, audit timestamp saved).`);
+    }
+
+    function updateQueueCounts() {
+        document.getElementById('wait-count').textContent = document.getElementById('waiting-list').children.length;
+        document.getElementById('done-count').textContent = document.getElementById('done-list').children.length;
+    }
+
+    // --- MODULE 2: DISPENSING FUNCTIONS ---
+    let currentDispPatient = 'PATIENT A (MASKED)';
+    let currentDispRn = 'RN-XXXX01';
+    let dispHerbs = [
+        { code: 'F1', name: 'Liu Wei Di Huang Wan 六味地黄丸', min: 3.0, max: 6.0, dose: 3.0 },
+        { code: 'S12', name: 'Huang Qi 黄芪', min: 1.5, max: 4.5, dose: 1.5 }
+    ];
+
+    function openDispenseFor(name, rn) {
+        currentDispPatient = name;
+        currentDispRn = rn;
+        document.getElementById('disp-patient-title').textContent = `Rx: ${name} (RN: ${rn})`;
+        switchModule('dispense', document.querySelectorAll('.mod-btn')[1]);
+        renderDispTable();
+    }
+
+    function resetDispenseStep1() {
+        inspect('reset_groups');
+        document.getElementById('disp-freq').focus();
+        showToast('💾 Auto-Save Active: Scanned herbs preserved in sessionStorage while you edit Step 1 Frequency/Duration.');
+    }
+
+    function handleHerbBoxEnter() {
+        const box = document.getElementById('herb-scan-box');
+        const val = box.value.trim().toUpperCase();
+        box.value = '';
+        if (val === 'F1') addSampleHerb('F1', 'Liu Wei Di Huang Wan 六味地黄丸', 3.0, 6.0, 3.0);
+        else if (val === 'S12') addSampleHerb('S12', 'Huang Qi 黄芪', 1.5, 4.5, 1.5);
+        else if (val === 'F5') addSampleHerb('F5', 'Bu Zhong Yi Qi Tang 补中益气汤', 2.0, 5.0, 2.5);
+        else openLinkBarcodeModal();
+    }
+
+    function addSampleHerb(code, name, min, max, defaultDose) {
+        inspect('barcode_scan');
+        if (dispHerbs.some(h => h.code === code)) {
+            showToast(`⚠️ ${code} is already in this formulation group!`);
+            return;
+        }
+        dispHerbs.push({ code, name, min, max, dose: defaultDose });
+        renderDispTable();
+    }
+
+    function removeDispHerb(idx) {
+        dispHerbs.splice(idx, 1);
+        renderDispTable();
+    }
+
+    function updateHerbDose(idx, val) {
+        dispHerbs[idx].dose = parseFloat(val) || 0;
+        recalcDispense();
+    }
+
+    function renderDispTable() {
+        const tbody = document.getElementById('disp-herb-tbody');
+        tbody.innerHTML = '';
+        dispHerbs.forEach((h, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${h.name}</strong><br><span style="font-size:11px; color:#64748b;">Code: ${h.code}</span></td>
+                <td><strong>${h.min}g – ${h.max}g/day</strong></td>
+                <td>
+                    <input type="number" step="0.1" value="${h.dose}" style="width:85px;" oninput="updateHerbDose(${idx}, this.value)">
+                    <div id="warn-${idx}" style="font-size:11px; font-weight:bold; margin-top:2px;"></div>
+                </td>
+                <td style="font-weight:bold; color:#2980b9;" id="tot-${idx}">0g</td>
+                <td><button class="btn btn-red" onclick="removeDispHerb(${idx})">Remove</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        recalcDispense();
+    }
+
+    function recalcDispense() {
+        const freqSel = document.getElementById('disp-freq');
+        const mult = parseFloat(freqSel.value) || 1;
+        const freqLabel = freqSel.selectedOptions[0].getAttribute('data-label');
+        const days = parseInt(document.getElementById('disp-days').value) || 7;
+        const purpose = document.getElementById('disp-purpose').value;
+        const doc = document.getElementById('disp-doc').value || 'Attending Doctor';
+
+        let perDoseSum = 0;
+        let countF = 0, countS = 0;
+        let breaches = [];
+
+        dispHerbs.forEach((h, idx) => {
+            if (h.code.startsWith('F')) countF++; else countS++;
+            perDoseSum += h.dose;
+            const daily = h.dose * mult;
+            const totalG = +(daily * days).toFixed(2);
+            const totEl = document.getElementById('tot-' + idx);
+            if (totEl) totEl.textContent = totalG + 'g';
+
+            const warnEl = document.getElementById('warn-' + idx);
+            if (warnEl) {
+                if (daily > h.max) {
+                    warnEl.style.color = '#e74c3c';
+                    warnEl.textContent = `⚠️ High (${daily.toFixed(1)}g > ${h.max}g/day limit)`;
+                    breaches.push(`${h.name} at ${daily.toFixed(1)}g/day (Recommended limit: ${h.min}g–${h.max}g/day)`);
+                } else if (daily > 0 && daily < h.min) {
+                    warnEl.style.color = '#3498db';
+                    warnEl.textContent = `ℹ️ Low (${daily.toFixed(1)}g < ${h.min}g/day min)`;
+                } else {
+                    warnEl.style.color = '#16a34a';
+                    warnEl.textContent = `✅ Within daily limit (${daily.toFixed(1)}g/day)`;
+                }
+            }
+        });
+
+        const sachetsPerDose = perDoseSum > 9.0 ? Math.ceil(perDoseSum / 9.0) : 1;
+        const totalPacks = Math.ceil(mult * days * sachetsPerDose);
+        const totalGrams = +(perDoseSum * mult * days).toFixed(2);
+
+        document.getElementById('disp-group-header').textContent = `${freqLabel} (${days} DAYS)${purpose ? ' — ' + purpose : ''}`;
+        document.getElementById('disp-group-stats').textContent =
+            `${countF} + ${countS} = ${countF + countS} ITEMS | ${perDoseSum.toFixed(1)}g/dose | ${totalPacks} PACK | ${totalGrams}G TOTAL`;
+
+        const notesBox = document.getElementById('disp-notes');
+        if (breaches.length > 0) {
+            notesBox.style.background = '#fef9e7';
+            notesBox.style.borderColor = '#e67e22';
+            notesBox.value = `Confirmed with ${doc}: ${breaches.join('; ')}.`;
+        } else {
+            notesBox.style.background = 'white';
+            notesBox.style.borderColor = '#cbd5e1';
+            notesBox.value = '';
+        }
+    }
+
+    function finalizeDispenseSim() {
+        inspect('btn_dispense');
+        showToast('✅ Dispensation finalized! Grams deducted from Kaunter via FEFO and HerbUsage logged.');
+    }
+
+    // --- MODULE 3: CLINICAL ---
+    function openClinicalFor(name) {
+        document.getElementById('clin-patient-name').textContent = name;
+        switchModule('clinical', document.querySelectorAll('.mod-btn')[2]);
+    }
+
+    function setClinMode(mode) {
+        inspect('btn_clinical');
+        document.getElementById('clin-panel-cp1').style.display = mode === 'cp1' ? 'block' : 'none';
+        document.getElementById('clin-panel-cp2').style.display = mode === 'cp2' ? 'block' : 'none';
+        document.getElementById('clin-mode-cp1').className = mode === 'cp1' ? 'btn btn-purple' : 'btn btn-gray';
+        document.getElementById('clin-mode-cp2').className = mode === 'cp2' ? 'btn btn-purple' : 'btn btn-gray';
+    }
+
+    function startFollowUpSim() {
+        inspect('new_followup');
+        document.getElementById('clin-notes-input').value = '';
+        setClinMode('cp2');
+        showToast('➕ Started Follow-Up session: Static biodata preserved, Counseling reset fresh, CP2 ready to append Col 2!');
+    }
+
+    function finalizeClinicalSim() {
+        inspect('clin_final');
+        const bp = document.getElementById('cp2-bp').value;
+        const hb = document.getElementById('cp2-hb').value;
+        const scr = document.getElementById('cp2-scr').value;
+        document.getElementById('cp2-cols-list').innerHTML = `Col 1: 12/11/2026 (BP: 122/78, Hb: 11.2, SCr: 68) &nbsp;|&nbsp; <strong>Col 2: 10/12/2026 (BP: ${bp}, Hb: ${hb}, SCr: ${scr})</strong>`;
+        showToast('🔒 Finalized! Counseling Form & CP2 Flowsheet updated and ready for A4 print.');
+    }
+
+    // --- MODULE 4: INVENTORY ---
+    let mainStoreF1 = 6;
+    function showInvTab(tab) {
+        ['stockin', 'transfer', 'adjust', 'check', 'reports'].forEach(t => {
+            document.getElementById('inv-' + t).style.display = t === tab ? 'block' : 'none';
+        });
+        inspect('inv_' + tab);
+    }
+
+    function autoPackSize(sel) {
+        document.getElementById('si-gpb').value = sel.value === 'F' ? 200 : 100;
+    }
+
+    function execStockInSim() {
+        inspect('inv_stockin');
+        const qty = parseInt(document.getElementById('si-qty').value) || 0;
+        const batch = document.getElementById('si-batch').value;
+        mainStoreF1 += qty;
+        document.getElementById('ms-f1-bal').textContent = mainStoreF1;
+        const tbody = document.querySelector('#bincard-table tbody');
+        const tr = document.createElement('tr');
+        tr.style.color = '#c0392b';
+        tr.innerHTML = `<td>10/12/2026</td><td>${batch}</td><td>Receive from Supplier</td><td>${qty} btl</td><td>-</td><td>${mainStoreF1} btl</td><td>Staff A</td>`;
+        tbody.prepend(tr);
+        showToast(`✅ Logged ${qty} bottles into Main Store & wrote RECEIVE entry to Digital Bin Card!`);
+    }
+
+    function execTransferSim() {
+        inspect('inv_transfer');
+        const qty = parseInt(document.getElementById('trf-qty').value) || 0;
+        if (qty > mainStoreF1) { showToast('🛑 Blocked: Insufficient bottles in Main Store.'); return; }
+        mainStoreF1 -= qty;
+        document.getElementById('ms-f1-bal').textContent = mainStoreF1;
+        const tbody = document.querySelector('#bincard-table tbody');
+        const tr = document.createElement('tr');
+        tr.style.color = '#2980b9';
+        tr.innerHTML = `<td>10/12/2026</td><td>ST-2025-11B</td><td>Issue to Kaunter</td><td>-</td><td>${qty} btl</td><td>${mainStoreF1} btl</td><td>Staff A</td>`;
+        tbody.prepend(tr);
+        showToast(`🚀 Moved ${qty} bottles to Kaunter via FEFO & queued on Telegram PC Pick List!`);
+    }
+
+    function execAdjustSim() {
+        inspect('inv_adjust');
+        showToast('🔒 Deducted from Kaunter & added to active KEW.PS-10 External Transfer Queue!');
+    }
+
+    function checkAuditReady() {
+        const val = document.getElementById('chk-f1-btl').value.trim();
+        const btn = document.getElementById('btn-master-fin');
+        const badge = document.getElementById('kaunter-chk-badge');
+        if (val !== '') {
+            btn.disabled = false;
+            btn.className = 'btn btn-green';
+            btn.textContent = '🔒 Finalize Master Audit (All Rooms Complete)';
+            badge.style.background = '#d1fae5';
+            badge.style.color = '#065f46';
+            badge.textContent = '✅ Kaunter (36/36)';
+        } else {
+            btn.disabled = true;
+            btn.className = 'btn btn-gray';
+            btn.textContent = '⚠️ Please Fill Remaining (1 Uncounted)';
+            badge.style.background = '#fee2e2';
+            badge.style.color = '#991b1b';
+            badge.textContent = '⏳ Kaunter (35/36)';
+        }
+    }
+
+    // --- MODULE 5: TELEGRAM BOT SIMULATOR ---
+    let tgMode = 'BALANCE';
+    let pickDone = false;
+
+    function appendTg(text, who) {
+        const box = document.getElementById('tg-chat-box');
+        const div = document.createElement('div');
+        div.className = who === 'user' ? 'tg-msg-user' : 'tg-msg-bot';
+        div.innerHTML = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function pressTgBtn(label) {
+        inspect('tg_bot');
+        appendTg(label, 'user');
+        if (label === '🌍 Stock Balance') {
+            tgMode = 'BALANCE';
+            appendTg('🌍 <strong>Stock Balance</strong> — Type HKB code (e.g. <code>F1</code> or <code>S12</code>):', 'bot');
+        } else if (label === '📦 PC Pick Lists') {
+            appendTg(`📦 <strong>Store Pick List — 10/12/2026</strong><br>📍 <strong>Main Store</strong><br>${pickDone ? '✅' : '⬜'} <strong>F1 — Liu Wei Di Huang Wan</strong> (2 btl | Batch <code>ST-2025-11B</code>)
+                <button class="tg-inline-btn" onclick="completeTgPick(this)">✅ Done Collecting (Clear List)</button>`, 'bot');
+        } else if (label === '📥 Stock In') {
+            tgMode = 'IN';
+            appendTg('📋 <strong>Recent Stock In (Today — Shared Live Log):</strong><br>• <code>08:40</code> <strong>F1 Liu Wei Di Huang Wan</strong> (10 btl) — by Staff A<br><br>📥 Type HKB code to log new intake:', 'bot');
+        } else if (label === '🔄 Stock Transfer') {
+            tgMode = 'TRF';
+            appendTg('🔄 <strong>New Stock Transfer</strong> — Type HKB code to view FEFO source rooms:', 'bot');
+        } else if (label === '⚖️ Counter Adjust') {
+            tgMode = 'ADJ';
+            appendTg('⚖️ <strong>Counter Adjustment</strong> — Choose QC Sampling, External Transfer, or Loan &amp; enter <code>bottles loose_grams</code>.', 'bot');
+        } else if (label === '📋 Stock Check') {
+            appendTg('📋 <strong>Stock Check Registry</strong><br>Active Draft: <strong>Run 04/2026</strong> (Multi-staff live sync)<br>✅ Main Store (42/42)<br>⏳ Kaunter (35/36)', 'bot');
+        }
+    }
+
+    function completeTgPick(btn) {
+        pickDone = true;
+        btn.disabled = true;
+        btn.textContent = '✅ Marked Collected!';
+        appendTg('✅ Transfers for <strong>10/12/2026</strong> marked as collected by Staff A (Masked)!', 'bot');
+    }
+
+    function sendTgText() {
+        const inp = document.getElementById('tg-text-input');
+        const q = inp.value.trim().toUpperCase();
+        if (!q) return;
+        inp.value = '';
+        appendTg(q, 'user');
+        if (q === 'F1') {
+            appendTg(`🌍 <strong>Stock Balance: F1 — Liu Wei Di Huang Wan</strong><br>⏳ <strong>Main Store</strong>: <code>${mainStoreF1} btl</code> | Batch <code>ST-2025-11B</code> (Exp: 15/03/2027)<br>✅ <strong>Kaunter</strong>: <code>3 btl + 45.0g</code> | Batch <code>ST-2025-09A</code>`, 'bot');
+        } else if (q === 'S12') {
+            appendTg('🌍 <strong>Stock Balance: S12 — Huang Qi</strong><br>✅ <strong>Substor</strong>: <code>14 btl</code> | Batch <code>KP-2026-02</code> (Exp: 30/09/2028)<br>✅ <strong>Kaunter</strong>: <code>4 btl + 80.0g</code>', 'bot');
+        } else {
+            appendTg(`✅ Processed input <code>${q}</code> in mode <strong>${tgMode}</strong> (synced live with Web Portal).`, 'bot');
+        }
+    }
+
+    renderDispTable();
+</script>
+</body>
+</html>

@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin First-Time Setup & Control Console — Full Interactive Sandbox (v1.9)</title>
+    <style>
+        :root {
+            --banner: #1e293b;
+            --primary: #3730a3;
+            --accent: #0f766e;
+            --bg: #f1f5f9;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: #1e293b;
+            line-height: 1.5;
+        }
+        .top-bar {
+            background: var(--banner);
+            color: #f8fafc;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+            border-bottom: 3px solid #6366f1;
+        }
+        .top-bar h1 { font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .top-bar a {
+            color: white;
+            text-decoration: none;
+            background: rgba(255,255,255,0.16);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .top-bar a:hover { background: rgba(255,255,255,0.26); }
+        .module-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .mod-btn {
+            padding: 8px 14px;
+            border: 1.5px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .mod-btn:hover { background: #eef2ff; }
+        .mod-btn.active { background: var(--primary); color: white; }
+
+        .workspace {
+            max-width: 1460px;
+            margin: 18px auto;
+            padding: 0 18px 40px;
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 1050px) { .workspace { grid-template-columns: 1fr; } }
+        .sim-panel {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .sim-header {
+            background: #312e81;
+            color: #f8fafc;
+            padding: 10px 16px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sim-badge {
+            background: #fbbf24;
+            color: #78350f;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .sim-body { padding: 18px; }
+
+        .guide-panel {
+            background: #ffffff;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 4px 12px rgba(55, 48, 163, 0.08);
+            position: sticky;
+            top: 62px;
+            overflow: hidden;
+        }
+        .guide-header {
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .guide-body { padding: 16px; font-size: 13.5px; }
+        .inspector-box {
+            background: #eef2ff;
+            border-left: 4px solid var(--primary);
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            margin-bottom: 14px;
+        }
+        .inspector-box h4 { color: #312e81; margin-bottom: 4px; font-size: 14px; }
+        .inspector-box p { color: #1e293b; font-size: 13px; }
+        .legend-list { list-style: none; }
+        .legend-list li {
+            padding: 7px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .legend-list li:hover { background: #f8fafc; }
+        .legend-list li strong { color: #0f172a; display: block; font-size: 12.5px; }
+        .legend-list li span { color: #475569; font-size: 11.5px; }
+
+        .module-view { display: none; }
+        .module-view.active { display: block; }
+        label.field-lbl { font-size: 12px; font-weight: bold; color: #1e293b; display: block; margin-bottom: 4px; }
+        input[type="text"], input[type="number"], input[type="password"], select {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 100%;
+            background: white;
+        }
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            font-size: 12.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn:hover { opacity: 0.92; }
+        .btn-indigo { background: #3730a3; }
+        .btn-green { background: #16a34a; }
+        .btn-orange { background: #d97706; }
+        .btn-red { background: #dc2626; }
+        .btn-navy { background: #1e293b; }
+        .btn-teal { background: #0f766e; }
+
+        .terminal-box {
+            background: #0f172a;
+            color: #38bdf8;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.5px;
+            padding: 14px;
+            border-radius: 8px;
+            min-height: 190px;
+            max-height: 260px;
+            overflow-y: auto;
+            line-height: 1.55;
+            margin-top: 10px;
+        }
+        .term-ok { color: #4ade80; }
+        .term-warn { color: #facc15; }
+        .term-err { color: #f87171; }
+        .toast {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            display: none;
+        }
+        .form-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+            background: #f8fafc;
+        }
+        table.sim-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 12.5px;
+        }
+        table.sim-table th, table.sim-table td {
+            border: 1px solid #cbd5e1;
+            padding: 7px 8px;
+            text-align: left;
+        }
+        table.sim-table th { background: #e2e8f0; color: #0f172a; }
+        code {
+            background: #f1f5f9;
+            color: #be123c;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: Consolas, monospace;
+            font-size: 0.9em;
+        }
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            background: white;
+            border-radius: 10px;
+            max-width: 720px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+        }
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h1>🛠️ Pharmacy T&amp;CM System (v1.9) — Admin First-Time Setup &amp; Control</h1>
+    <div style="display:flex; gap:8px;">
+        <a href="index.html">🏠 Role Selector</a>
+        <a href="user_guide.html">💊 Switch to Staff Guide</a>
+    </div>
+</div>
+
+<nav class="module-nav">
+    <button class="mod-btn active" onclick="switchAdminMod('install', this)">1. First-Time PC Installation (.bat)</button>
+    <button class="mod-btn" onclick="switchAdminMod('olddata', this)">2. Import Old Data &amp; CSV Prep</button>
+    <button class="mod-btn" onclick="switchAdminMod('settings', this)">3. Clinic Settings &amp; Telegram Bot</button>
+    <button class="mod-btn" onclick="switchAdminMod('encryption', this)">4. AES-256 Encryption &amp; Key Rotation</button>
+    <button class="mod-btn" onclick="switchAdminMod('data', this)">5. Locations, Quotations &amp; Frequencies</button>
+    <button class="mod-btn" onclick="switchAdminMod('recovery', this)">6. Bot Timeout Patch &amp; Emergency Repair</button>
+</nav>
+
+<div class="workspace">
+    <!-- ==================== LEFT: INTERACTIVE ADMIN CONSOLE ==================== -->
+    <div class="sim-panel">
+        <div class="sim-header">
+            <span id="admin-screen-title">🖥️ Deployment Terminal: initialize_system.bat &amp; startup.bat</span>
+            <span class="sim-badge">100% INTERACTIVE SANDBOX</span>
+        </div>
+        <div class="sim-body">
+            <div id="admin-toast" class="toast"></div>
+
+            <!-- MODULE 1: FIRST-TIME INSTALLATION -->
+            <div id="amod-install" class="module-view active">
+                <p style="font-size:13px; margin-bottom:10px;">
+                    <strong>Prerequisites on New Clinic PC:</strong> Install <strong>Python 3.13</strong> (tick <em>Add Python to PATH</em>) and <strong>Git for Windows</strong>, then place the folder at <code>D:\TCM-app\</code>. Click any script below to run it:
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                    <input type="password" id="git-pat-input" value="ghp_XXXXXXXXXXXXXXXXXXXX" style="max-width:210px;" onfocus="inspectAdmin('init_bat')">
+                    <button class="btn btn-indigo" onclick="runInitBat()">▶️ Run initialize_system.bat</button>
+                    <button class="btn btn-green" onclick="runStartupBat()">🚀 Run startup.bat (Daily Boot)</button>
+                    <button class="btn btn-navy" onclick="runClearDummy()">🧹 clear_dummy_data --all</button>
+                    <button class="btn btn-teal" onclick="runBackupCmd()">💾 backup_db</button>
+                </div>
+                <div class="terminal-box" id="admin-terminal">
+                    <div>D:\TCM-app&gt; Ready. Click any button above to simulate deployment commands...</div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: IMPORT OLD DATA & CSV PREPARATION -->
+            <div id="amod-olddata" class="module-view">
+                <div class="form-card" style="background:#fffbeb; border-color:#f59e0b;">
+                    <strong style="color:#92400e; font-size:14px; display:block; margin-bottom:6px;">📂 Step A: How to Prepare Your Old CSV Files Before Importing</strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">
+                        Create a folder named <code>data</code> inside your root directory (<code>D:\TCM-app\data\</code>) and save all legacy spreadsheets as <strong>CSV (Comma delimited) (*.csv)</strong> in <strong>UTF-8</strong> encoding.
+                    </p>
+                    <div style="font-size:12px; background:#fff; border:1px solid #fde68a; padding:8px 10px; border-radius:6px; margin-bottom:10px;">
+                        <strong>⚠️ Critical Pre-Import Checklist (Avoid Common Data Corruption):</strong>
+                        <ul style="margin-left:18px; margin-top:4px; line-height:1.5;">
+                            <li><strong>Prevent Barcode Scientific Notation:</strong> Format barcode columns as <em>Text</em> in Excel before saving to CSV so 13-digit barcodes do not turn into <code>4.72E+12</code>.</li>
+                            <li><strong>Run Before Enabling AES-256 Encryption:</strong> Import legacy patient and prescription data <em>before</em> turning on irreversible AES-256 encryption (or ensure your encryption key is active so blind indexes generate automatically).</li>
+                            <li><strong>Exact Filenames Required:</strong> Place the 5 CSV files inside <code>D:\TCM-app\data\</code> using the exact filenames shown in the table below.</li>
+                        </ul>
+                    </div>
+
+                    <table class="sim-table">
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>Required File in <code>data\</code></th>
+                                <th>Required Column Headers / Format</th>
+                                <th>Inspect</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1</strong></td>
+                                <td><em>(Google Sheets Online)</em></td>
+                                <td>Syncs Master KKM Single &amp; Formula dose limits via <code>import_sheet</code></td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s1')">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>2</strong></td>
+                                <td><code>facility_formulary.csv</code></td>
+                                <td><code>HKB, Drug Name, KKM, PHIS, sun ten, kpc, itp</code></td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s2')">Sample CSV</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>3</strong></td>
+                                <td><code>Master_Patient_List.csv</code></td>
+                                <td>2 columns (header skipped): <code>Full Name, RN (KB Number)</code></td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s3')">Sample CSV</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>4</strong></td>
+                                <td><code>Store_Transactions.csv</code></td>
+                                <td><code>Normalized_ID_Helper, Movement_Type, Quantity, Batch_Numl, Expiry_Date, Location, Supplier_Na</code></td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s4')">Sample CSV</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>5</strong></td>
+                                <td><code>App_Input_Data.csv</code></td>
+                                <td><code>Reason, Normalized_ID_Helper, Batch Number, Physical Count</code> (enforces Counter grams)</td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s5')">Sample CSV</button></td>
+                            </tr>
+                            <tr>
+                                <td><strong>6</strong></td>
+                                <td><code>Master_Prescriptions.csv</code></td>
+                                <td>9 columns: <code>Date, Name, RN, IC, Herb, Dose, Freq, Duration, Barcode</code></td>
+                                <td><button class="btn btn-indigo" onclick="openCsvSampleModal('s6')">Sample CSV</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- INTERACTIVE 6-STEP IMPORT_DATA_INTERACTIVE.BAT SIMULATOR -->
+                <div class="form-card">
+                    <strong style="font-size:14px; display:block; margin-bottom:6px;">▶️ Step B: Interactive <code>import_data_interactive.bat</code> Walkthrough</strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">
+                        Double-click <code>import_data_interactive.bat</code> in <code>D:\TCM-app\</code>. It prompts you <strong>(Y/N)</strong> for each of the 6 steps in strict dependency order. Click <strong>Y (Run Step)</strong> or <strong>N (Skip)</strong> below to practice:
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                        <span id="imp-prompt-label" style="font-weight:bold; font-size:12.5px; color:#1e3a8a;">[Step 1/6] Sync Recommendation dose from Google Sheets? (Y/N):</span>
+                        <button class="btn btn-green" id="btn-imp-yes" onclick="answerImportStep('Y')">✅ Y (Run Step)</button>
+                        <button class="btn btn-orange" id="btn-imp-no" onclick="answerImportStep('N')">⏭️ N (Skip Step)</button>
+                        <button class="btn btn-navy" onclick="resetImportWizard()">↺ Restart Wizard</button>
+                    </div>
+                    <div class="terminal-box" id="import-terminal" style="min-height:150px;">
+                        <div>D:\TCM-app&gt; import_data_interactive.bat</div>
+                        <div>[*] Ensure all your CSV files are placed inside the 'data' folder!</div>
+                        <div class="term-warn">[Step 1/6] Sync Recommendation dose from Google Sheets? (Y/N): _</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: CLINIC SETTINGS -->
+            <div id="amod-settings" class="module-view">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <strong style="font-size:15px;">⚙️ Django Admin &rarr; Clinic Settings (/admin/daily_ops/clinicsetting/)</strong>
+                    <span id="tg-admin-badge" style="background:#95a5a6; color:white; padding:3px 9px; border-radius:4px; font-size:12px; font-weight:bold;">Bot Off</span>
+                </div>
+
+                <div class="form-card">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                        <div>
+                            <label class="field-lbl">Facility Name:</label>
+                            <input type="text" id="set-facility" value="[Facility Name] - Pharmacy T&CM" onfocus="inspectAdmin('facility_info')">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Contact Phone Number:</label>
+                            <input type="text" id="set-phone" value="0X-XXX XXXX ext XXX" onfocus="inspectAdmin('facility_info')">
+                        </div>
+                        <div>
+                            <label class="field-lbl">PO Supporter Name (PENYOKONG):</label>
+                            <input type="text" id="set-supporter" value="[PO SUPPORTER NAME — MASKED]" onfocus="inspectAdmin('po_supporter')">
+                        </div>
+                        <div>
+                            <label class="field-lbl">Default Packaging Capacity (Sachets/Pack):</label>
+                            <input type="number" id="set-cap" value="28" onfocus="inspectAdmin('pack_cap')">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:6px; font-size:13px; margin-top:8px;">
+                        <label onclick="inspectAdmin('auto_int')"><input type="checkbox" id="set-auto-int" checked> <strong>Enable Auto-Intervention Notes</strong> (Auto-flags doses exceeding supplier upper limit)</label>
+                        <label onclick="inspectAdmin('auto_int')"><input type="checkbox" id="set-underdose"> <strong>Include Low-Dose Auto-Intervention Notes</strong> (Also flags doses below lower limit)</label>
+                        <label onclick="inspectAdmin('digital_rx')"><input type="checkbox" id="set-digital"> <strong>Digital Prescribing Enabled</strong> (ON = Strict Barcode Mode waiting for prescriber; OFF = Manual Entry Mode)</label>
+                    </div>
+                </div>
+
+                <!-- TELEGRAM BOT CONFIG -->
+                <div class="form-card" style="background:#eff6ff; border-color:#93c5fd;">
+                    <label style="font-size:13.5px; font-weight:bold; color:#1e3a8a; display:block; margin-bottom:8px;" onclick="inspectAdmin('tg_config')">
+                        <input type="checkbox" id="set-tg-enabled" onchange="toggleTgConfig()"> 🤖 Enable Telegram Bot (Auto-verifies token via getMe &amp; encrypts with AES-256)
+                    </label>
+                    <div id="tg-token-row" style="display:none; margin-top:8px;">
+                        <label class="field-lbl">Paste @BotFather API Token:</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="password" id="set-tg-token" value="0000000000:AAH_XXXXXXXXXXXXXXXXXXXXXXXX" style="flex:1;">
+                            <button class="btn btn-teal" onclick="verifyTgToken()">🔍 Verify via api.telegram.org/getMe</button>
+                        </div>
+                        <div id="tg-verify-result" style="font-size:12px; margin-top:6px; font-weight:bold;"></div>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; align-items:flex-end;">
+                    <div style="flex:1;">
+                        <label class="field-lbl">⚠️ Confirm Admin Password (Required to authorize settings update):</label>
+                        <input type="password" id="set-admin-pass" value="admin1234" onfocus="inspectAdmin('pass_confirm')">
+                    </div>
+                    <button class="btn btn-green" style="padding:9px 18px;" onclick="saveClinicSettings()">💾 Save Clinic Settings</button>
+                </div>
+            </div>
+
+            <!-- MODULE 3: AES-256 ENCRYPTION SECURITY CONSOLE -->
+            <div id="amod-encryption" class="module-view">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <strong style="font-size:15px;">🔐 AES-256-GCM Database Encryption &amp; Key Rotation</strong>
+                    <span id="enc-badge" style="background:#7f8c8d; color:white; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:bold;">🔓 Unencrypted</span>
+                </div>
+
+                <!-- ONE-TIME KEY DISPLAY BANNER -->
+                <div id="one-time-key-banner" style="display:none; background:#fef9e7; border:2px solid #d4ac0d; border-radius:8px; padding:14px; margin-bottom:14px;">
+                    <strong style="color:#9a7d0a; display:block; margin-bottom:6px;">🔑 SAVE YOUR 256-BIT AES KEY NOW (SHOWN ONLY ONCE)</strong>
+                    <p style="font-size:12px; margin-bottom:8px;">Saved locally to <code>.secrets/tcm_encryption.key</code>. Store a copy offline—needed for key rotation or PostgreSQL migration.</p>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="generated-aes-key" readonly style="font-family:monospace; font-weight:bold;">
+                        <button class="btn btn-teal" onclick="copyAesKey()">📋 Copy Key</button>
+                    </div>
+                </div>
+
+                <!-- BEFORE ACTIVATION -->
+                <div id="enc-off-panel" class="form-card">
+                    <div style="background:#fdedec; border-left:4px solid #c0392b; padding:10px; margin-bottom:12px; font-size:12.5px; color:#78281f;">
+                        <strong>⚠️ PERMANENT IRREVERSIBLE ACTION:</strong> Once AES-256 encryption is enabled, it <strong>cannot be turned off</strong>. All Patient Names, ICs, RNs, Phones, Addresses, and Diagnoses are encrypted with AES-256-GCM + salted HMAC-SHA256 trigram blind indexes.
+                    </div>
+                    <label style="font-size:13px; font-weight:bold; color:#c0392b; display:block; margin-bottom:10px;">
+                        <input type="checkbox" id="enc-confirm-cb"> I understand that enabling AES-256 encryption is permanent and cannot be disabled.
+                    </label>
+                    <button class="btn btn-teal" onclick="activateAes256()">🔐 Generate Key &amp; Activate AES-256 Encryption</button>
+                </div>
+
+                <!-- AFTER ACTIVATION: KEY ROTATION -->
+                <div id="enc-on-panel" class="form-card" style="display:none;">
+                    <strong style="color:#d35400; display:block; margin-bottom:6px;">🔄 4-Layer Verified Key Rotation</strong>
+                    <p style="font-size:12.5px; margin-bottom:10px;">Verifies your old key against PBKDF2-HMAC-SHA256 hash, encrypted canary, and a live patient row, creates a pre-rotation SQLite backup, and atomically re-encrypts all records.</p>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="old-key-input" placeholder="Paste current 44-char Base64 AES-256 key...">
+                        <button class="btn btn-orange" onclick="rotateAes256()">🔄 Verify &amp; Rotate Key</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 4: MASTER DATA, LOCATIONS & QUOTATIONS -->
+            <div id="amod-data" class="module-view">
+                <div class="form-card">
+                    <strong style="font-size:14px; display:block; margin-bottom:6px;">1. Configure Stock Locations (<code>Daily Ops &rarr; Stock Locations</code>)</strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">Check <strong>Is Dispensing / Open Container Location</strong> ONLY for <code>Kaunter</code> so loose powder grams are tracked at the counter while stores track sealed whole bottles:</p>
+                    <table class="sim-table" id="loc-table">
+                        <thead><tr><th>Location Name</th><th>Is Dispensing Location?</th><th>Behavior</th></tr></thead>
+                        <tbody>
+                            <tr><td><strong>Main Store</strong></td><td><input type="checkbox" onchange="inspectAdmin('stock_loc')"> False</td><td>Bulk sealed whole bottles</td></tr>
+                            <tr><td><strong>Substor</strong></td><td><input type="checkbox" onchange="inspectAdmin('stock_loc')"> False</td><td>Secondary bulk storage</td></tr>
+                            <tr><td><strong>Kaunter</strong></td><td><input type="checkbox" checked onchange="inspectAdmin('stock_loc')"> True</td><td>Tracks loose grams + open bottles</td></tr>
+                        </tbody>
+                    </table>
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                        <input type="text" id="new-loc-name" placeholder="Add new room e.g. Cold Storage..." style="max-width:240px;">
+                        <button class="btn btn-navy" onclick="addStockLocRow()">➕ Add Stock Location</button>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <strong style="font-size:14px; display:block; margin-bottom:6px;">2. Sync Google Sheets, Yearly Quotations &amp; Frequencies</strong>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <button class="btn btn-indigo" onclick="openSheetSyncModal()">🔄 Sync Master KKM Sheet</button>
+                        <button class="btn btn-teal" onclick="openQuotesCsvModal()">📤 Upload Yearly Quotations CSV</button>
+                        <button class="btn btn-navy" onclick="openFreqModal()">⏱️ Configure Frequency Multipliers</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 5: BOT TIMEOUT PATCH & EMERGENCY REPAIR -->
+            <div id="amod-recovery" class="module-view">
+                <div class="form-card" style="background:#fffbeb; border-color:#f59e0b;">
+                    <strong style="color:#92400e; font-size:14px; display:block; margin-bottom:6px;">🤖 Fix Applied: <code>[Telegram Bot Worker Error] Timed out</code></strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">
+                        <strong>Why it happened:</strong> <code>ApplicationBuilder().token(...)</code> defaulted to a 5.0-second HTTPX timeout, and <code>daily_ops/apps.py</code> ran <code>Command().handle()</code> once without a retry loop. Any hospital Wi-Fi lag caused <code>TimedOut</code> and killed the bot thread until server restart.
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-green" onclick="runBotReconnectSim()">✅ Test Auto-Reconnect Patch Simulation</button>
+                        <button class="btn btn-indigo" onclick="openPatchDiffModal()">📄 View Exact Code Patch (apps.py &amp; run_telegram_bot.py)</button>
+                    </div>
+                </div>
+
+                <div class="form-card" style="background:#fef2f2; border-color:#ef4444;">
+                    <strong style="color:#991b1b; font-size:14px; display:block; margin-bottom:6px;">🚨 Emergency Repair Tool: <code>FIX_PHARMACY.bat</code></strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">
+                        If local edits block <code>git pull</code> in <code>startup.bat</code> (<code>LOCKED: Local Code Edits Detected</code>) or a power outage leaves stale SQLite lock files:
+                    </p>
+                    <button class="btn btn-red" onclick="runFixPharmacySim()">🛠️ Simulate FIX_PHARMACY.bat</button>
+                    <div class="terminal-box" id="fix-terminal" style="min-height:110px; margin-top:8px;">
+                        <div>Ready. Close Pharmacy Server window before running FIX_PHARMACY.bat...</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================== RIGHT: ADMIN INSPECTOR PANEL ==================== -->
+    <aside class="guide-panel">
+        <div class="guide-header">
+            <span>📘 Admin Setup &amp; Architecture Inspector</span>
+            <span style="font-size:11px; opacity:0.9;">Click any button</span>
+        </div>
+        <div class="guide-body">
+            <div class="inspector-box">
+                <h4 id="ains-title">🛠️ Every Button is Interactive!</h4>
+                <p id="ains-desc">Click any script, setting, or security control on the left to execute its simulation or open its configuration modal, and inspect how it works in the Django backend.</p>
+            </div>
+
+            <strong style="font-size:12px; color:#64748b; text-transform:uppercase; display:block; margin-bottom:6px;">Admin Checklist — Click to Inspect:</strong>
+            <ul class="legend-list">
+                <li onclick="inspectAdmin('init_bat')">
+                    <strong>1. initialize_system.bat</strong>
+                    <span>Pulls GitHub repo via PAT, builds venv, migrates SQLite, syncs Google Sheet, creates superuser.</span>
+                </li>
+                <li onclick="inspectAdmin('import_old')">
+                    <strong>2. Import Old Data (6-Step CSV Wizard)</strong>
+                    <span>Prepare 5 CSVs in data\ folder &amp; run import_data_interactive.bat in exact sequence.</span>
+                </li>
+                <li onclick="inspectAdmin('startup_bat')">
+                    <strong>2. startup.bat (Daily Server Boot)</strong>
+                    <span>Auto-pulls updates if clean, checkpoints SQLite WAL, starts Waitress on Port 8000 + Telegram thread.</span>
+                </li>
+                <li onclick="inspectAdmin('aes_enc')">
+                    <strong>3. AES-256-GCM Encryption</strong>
+                    <span>Irreversible patient field encryption stored in .secrets/tcm_encryption.key (shown once).</span>
+                </li>
+                <li onclick="inspectAdmin('upload_quotes')">
+                    <strong>4. Yearly Quotations &amp; Suppliers</strong>
+                    <span>CSV import sets active current-year prices for PO generation (KLUS/FAR/B-02).</span>
+                </li>
+                <li onclick="inspectAdmin('bot_patch')">
+                    <strong>5. Telegram Bot Timeout Fix</strong>
+                    <span>30s connect/read timeouts + bootstrap_retries=-1 + daemon while-True recovery loop.</span>
+                </li>
+            </ul>
+        </div>
+    </aside>
+</div>
+
+<!-- UNIVERSAL INTERACTIVE MODAL -->
+<div class="modal-backdrop" id="admin-modal" onclick="if(event.target===this) closeAdminModal()">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h3 id="amodal-title" style="color:#1e293b; font-size:16px;">Admin Console</h3>
+            <button class="btn btn-red" onclick="closeAdminModal()">✖ Close</button>
+        </div>
+        <div id="amodal-body"></div>
+    </div>
+</div>
+
+<script>
+    const ADMIN_INSPECT = {
+        import_old: {
+            title: "📥 Importing Legacy Data (import_data_interactive.bat)",
+            desc: "Must be executed in strict 1-to-6 order: (1) Master KKM Sheet -> (2) facility_formulary.csv -> (3) Master_Patient_List.csv -> (4) Store_Transactions.csv -> (5) App_Input_Data.csv (Counter true-up) -> (6) Master_Prescriptions.csv (interactive fuzzy matching for aliases/herbs, saving learned mappings to herb_memory.json & patient_memory.json)."
+        },
+        init_bat: {
+            title: "📦 initialize_system.bat (First-Time Deployment)",
+            desc: "Prompts securely for your GitHub PAT token, clones/resets origin/main, creates the Python virtual environment (venv), installs requirements.txt, runs makemigrations & migrate, executes 'python manage.py import_sheet', collects staticfiles, and prompts 'python manage.py createsuperuser'."
+        },
+        startup_bat: {
+            title: "🚀 startup.bat (Daily Operating Startup)",
+            desc: "Checks internet connectivity to GitHub. If no local code edits exist, pulls latest updates automatically. Runs safe PRAGMA wal_checkpoint(TRUNCATE) (never deleting -wal/-shm while active), runs auto_migrate.py and check_sheet_sync.py (7-day interval), opens http://127.0.0.1:8000/, and starts Waitress WSGI server on Port 8000."
+        },
+        clear_dummy: {
+            title: "🧹 python manage.py clear_dummy_data --all",
+            desc: "Wipes test patients, visits, stock batches, and audit sessions before going live, while preserving MasterKKM, FormularyItems, Suppliers, StockLocations, and ClinicSettings."
+        },
+        backup_cmd: {
+            title: "💾 python manage.py backup_db",
+            desc: "Creates a timestamped copy of db.sqlite3 inside db_backups/ and automatically prunes older files to retain the 5 most recent backups."
+        },
+        facility_info: {
+            title: "🏥 Facility Name & Contact Info",
+            desc: "White-labels the Django Admin header, browser titles, Dispensing Worksheets, and KEW.PS-10 vouchers with your hospital/clinic name and telephone extension."
+        },
+        po_supporter: {
+            title: "📝 PO Supporter Name & Position (PENYOKONG)",
+            desc: "Automatically populates the PENYOKONG signature block on the Purchase Order form (KLUS/FAR/B-02) and KEW.PS-11 stock request vouchers."
+        },
+        pack_cap: {
+            title: "📦 Default Packaging Capacity (Default: 28)",
+            desc: "Sets the maximum sachets per ziplock bag or packing machine round (e.g., 28 or 21). Controls how labels split across multiple bags and calculates 'Total preparation (round)' in Usage Reports."
+        },
+        auto_int: {
+            title: "⚠️ Auto-Intervention Rules",
+            desc: "When enabled, the Dispensing Workbench automatically drafts clinical intervention notes whenever a prescribed daily dose exceeds supplier upper limits (and optionally underdoses)."
+        },
+        digital_rx: {
+            title: "🔒 Digital Prescribing Mode",
+            desc: "OFF = Manual Entry Mode (pharmacy staff enter regimes directly at Step 1). ON = Strict Barcode Mode (dispensing screen waits for prescriber to submit electronic order first)."
+        },
+        tg_config: {
+            title: "🤖 Telegram Bot Token & Verification",
+            desc: "On save, ClinicSettingAdminForm calls api.telegram.org/bot<TOKEN>/getMe to verify the token and auto-detect the bot username, then encrypts the token at rest using SystemSecretField (AES-256)."
+        },
+        pass_confirm: {
+            title: "🔑 Admin Password Confirmation",
+            desc: "ClinicSettingAdmin.save_model() requires the logged-in administrator to re-enter their password before any facility setting changes are committed."
+        },
+        aes_enc: {
+            title: "🔐 AES-256-GCM Patient Encryption & Key Rotation",
+            desc: "Encrypts Patient full_name, rn, ic_number, phone_number, address, and cancer_diagnosis using AES-256-GCM. Generates salted HMAC-SHA256 3-character trigrams in PatientSearchIndex so partial-match search stays fast without exposing plaintext."
+        },
+        stock_loc: {
+            title: "📍 Stock Locations & is_dispensing_location",
+            desc: "Only 'Kaunter' should have is_dispensing_location = True. This tells Stock Check and Dispensing which room tracks open loose powder grams versus sealed whole bottles."
+        },
+        import_sheet: {
+            title: "🔄 Google Sheets Master KKM Sync",
+            desc: "Fetches Single Herb and Formula CSV feeds from KKM Google Sheets, updates MasterKKM reference records, and updates SupplierDosageLimit bounds for linked facility items."
+        },
+        upload_quotes: {
+            title: "📤 Bulk Yearly Quotations CSV",
+            desc: "Superuser tool (/inventory/upload-quotations/) that archives previous quotes (is_active=False) and creates active current-year ItemQuotation rows for Sun Ten, KPC, and ITP."
+        },
+        freq_setup: {
+            title: "⏱️ Prescription Frequencies",
+            desc: "Accepts fractional daily multipliers as strings (e.g., '1/7' for QW, '1/2' for EOD, '2' for BD, '3' for TDS) converted via Python's Fraction class."
+        },
+        bot_patch: {
+            title: "🛠️ Telegram Bot Worker Timeout Fix",
+            desc: "Increases connect/read/write/pool timeouts from 5s to 30s in ApplicationBuilder, adds bootstrap_retries=-1 to start_polling(), catches TimedOut/NetworkError gracefully, and wraps Command().handle() in a while-True loop in apps.py."
+        },
+        fix_bat: {
+            title: "🚨 FIX_PHARMACY.bat Emergency Recovery",
+            desc: "Locates the TCM-app folder, clears stale SQLite -wal/-shm/-journal files (only when server is closed!), runs 'git checkout -B main origin/main' and 'git reset --hard origin/main', and executes auto_migrate.py."
+        }
+    };
+
+    function inspectAdmin(key) {
+        const d = ADMIN_INSPECT[key];
+        if (!d) return;
+        document.getElementById('ains-title').textContent = d.title;
+        document.getElementById('ains-desc').textContent = d.desc;
+    }
+
+    function showAdminToast(msg) {
+        const t = document.getElementById('admin-toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(window._adminToast);
+        window._adminToast = setTimeout(() => { t.style.display = 'none'; }, 4800);
+    }
+
+    function openAdminModal(title, html) {
+        document.getElementById('amodal-title').textContent = title;
+        document.getElementById('amodal-body').innerHTML = html;
+        document.getElementById('admin-modal').style.display = 'flex';
+    }
+
+    function closeAdminModal() {
+        document.getElementById('admin-modal').style.display = 'none';
+    }
+
+    function switchAdminMod(mod, btn) {
+        document.querySelectorAll('.module-view').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.mod-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('amod-' + mod).classList.add('active');
+        if (btn) btn.classList.add('active');
+
+        const titles = {
+            install: '🖥️ Deployment Terminal: initialize_system.bat & startup.bat',
+            settings: '⚙️ Django Admin: Clinic Settings (/admin/daily_ops/clinicsetting/)',
+            encryption: '🔐 Security Console: AES-256-GCM Encryption & Key Rotation',
+            data: '📊 Master Data: Stock Locations, KKM Sheet & Quotations',
+            recovery: '🛠️ Maintenance: Telegram Timeout Patch & FIX_PHARMACY.bat'
+        };
+        document.getElementById('admin-screen-title').textContent = titles[mod] || '';
+    }
+
+    function logTerm(elId, html) {
+        const box = document.getElementById(elId);
+        const line = document.createElement('div');
+        line.innerHTML = html;
+        box.appendChild(line);
+        box.scrollTop = box.scrollHeight;
+    }
+
+
+    // --- MODULE 2: INTERACTIVE 6-STEP IMPORT WIZARD ---
+    let currentImpStep = 1;
+    const IMPORT_STEPS = [
+        {
+            step: 1,
+            prompt: "[Step 1/6] Sync Recommendation dose from Google Sheets? (Y/N):",
+            cmd: "python manage.py import_sheet",
+            out: "Populating Master KKM (Single Herbs & Formula Blends)... ✨ Done! Synchronized Master KKM limits."
+        },
+        {
+            step: 2,
+            prompt: "[Step 2/6] Import Facility Formulary & Barcodes (facility_formulary.csv)? (Y/N):",
+            cmd: "python manage.py import_facility_formulary data\\facility_formulary.csv",
+            out: "✨ Sync complete! Added catalog items, saved PHIS Codes, linked Master KKM bounds & mapped supplier barcodes!"
+        },
+        {
+            step: 3,
+            prompt: "[Step 3/6] Import Patient Directory (Master_Patient_List.csv)? (Y/N):",
+            cmd: "python manage.py import_csv data\\Master_Patient_List.csv --type master_list",
+            out: "✅ Master List Import Complete! New Patients Added & duplicate RNs skipped safely."
+        },
+        {
+            step: 4,
+            prompt: "[Step 4/6] Load Historical Inventory (Store_Transactions.csv)? (Y/N):",
+            cmd: "python manage.py import_inventory data\\Store_Transactions.csv",
+            out: "✨ Success! Converted grams to bottles (F=200g, S=100g) & migrated batches into Store/Substore/Counter."
+        },
+        {
+            step: 5,
+            prompt: "[Step 5/6] Enforce True Counter Stock (App_Input_Data.csv)? (Y/N):",
+            cmd: "python manage.py import_counter_stock data\\App_Input_Data.csv",
+            out: "✨ Success! Enforced physical Counter stock check balances (whole bottles + loose grams)."
+        },
+        {
+            step: 6,
+            prompt: "[Step 6/6] Import Historical Prescriptions (Master_Prescriptions.csv)? (Y/N):",
+            cmd: "python manage.py import_prescriptions data\\Master_Prescriptions.csv",
+            out: "✨ Import complete! Parsed historical visits & saved unrecognized aliases to missing_items_report.txt."
+        }
+    ];
+
+    function answerImportStep(ans) {
+        inspectAdmin('import_old');
+        if (currentImpStep > 6) return;
+        const info = IMPORT_STEPS[currentImpStep - 1];
+        if (ans === 'Y') {
+            logTerm('import-terminal', `<span class="term-ok">&gt; Y — Running: ${info.cmd}</span>`);
+            logTerm('import-terminal', `<span class="term-ok">${info.out}</span>`);
+        } else {
+            logTerm('import-terminal', `<span class="term-warn">&gt; N — [Skipped] Step ${info.step}</span>`);
+        }
+        currentImpStep++;
+        if (currentImpStep <= 6) {
+            const next = IMPORT_STEPS[currentImpStep - 1];
+            document.getElementById('imp-prompt-label').textContent = next.prompt;
+            logTerm('import-terminal', `<span class="term-warn">${next.prompt} _</span>`);
+        } else {
+            document.getElementById('imp-prompt-label').textContent = "✅ All 6 steps completed!";
+            document.getElementById('btn-imp-yes').disabled = true;
+            document.getElementById('btn-imp-no').disabled = true;
+            logTerm('import-terminal', '<span class="term-ok">[SUCCESS] Interactive Import Sequence Completed!</span>');
+        }
+    }
+
+    function resetImportWizard() {
+        currentImpStep = 1;
+        document.getElementById('btn-imp-yes').disabled = false;
+        document.getElementById('btn-imp-no').disabled = false;
+        document.getElementById('imp-prompt-label').textContent = IMPORT_STEPS[0].prompt;
+        const box = document.getElementById('import-terminal');
+        box.innerHTML = `
+            <div>D:\\TCM-app&gt; import_data_interactive.bat</div>
+            <div>[*] Ensure all your CSV files are placed inside the 'data' folder!</div>
+            <div class="term-warn">${IMPORT_STEPS[0].prompt} _</div>
+        `;
+    }
+
+    function openCsvSampleModal(stepKey) {
+        inspectAdmin('import_old');
+        const samples = {
+            s1: {
+                title: "Step 1/6: Google Sheets Master KKM Sync",
+                desc: "No local CSV required. Runs <code>python manage.py import_sheet</code> to pull Single Herbs and Formula Blends directly from the configured Google Sheets URLs.",
+                csv: "Online feed -> populates MasterKKM & updates SupplierDosageLimit (Sun Ten, KPC, ITP)."
+            },
+            s2: {
+                title: "Step 2/6: data\\facility_formulary.csv",
+                desc: "Maps your facility HKB codes (F1.., S1..) to Master KKM codes, PHIS codes, and supplier barcodes. Format barcode columns as Text!",
+                csv: "HKB,Drug Name,KKM,PHIS,sun ten,kpc,itp\nF1,Liu Wei Di Huang Wan 六味地黄丸,F001,TCM000101,4710000111222,4710000333444,\nS12,Huang Qi 黄芪,S012,TCM000205,4710000555666,,"
+            },
+            s3: {
+                title: "Step 3/6: data\\Master_Patient_List.csv",
+                desc: "2-column CSV (first row header is skipped). Imports Patient Full Name and Registration Number (RN / KB Number), skipping duplicate RNs.",
+                csv: "Full Name,KB Number\nPATIENT A (MASKED),RN-XXXX01\nPATIENT B (MASKED),RN-XXXX02"
+            },
+            s4: {
+                title: "Step 4/6: data\\Store_Transactions.csv",
+                desc: "Migrates historical store receipts, transfers to Counter, and stock verifications. Converts grams into bottles (Formula=200g, Single=100g).",
+                csv: "Normalized_ID_Helper,Movement_Type,Quantity,Batch_Numl,Expiry_Date,Location,Supplier_Na\nF1,Receive from Supplier,1600,ST-2025-11B,15/03/2027,Store,Sun Ten\nF1,Transfer to Counter,400,ST-2025-11B,15/03/2027,Counter,Sun Ten"
+            },
+            s5: {
+                title: "Step 5/6: data\\App_Input_Data.csv",
+                desc: "Filters rows where <code>Reason == 'Stock Check'</code> and enforces exact physical Counter balances (splitting total grams into whole bottles + loose grams).",
+                csv: "Reason,Normalized_ID_Helper,Batch Number,Physical Count\nStock Check,F1,ST-2025-11B,645"
+            },
+            s6: {
+                title: "Step 6/6: data\\Master_Prescriptions.csv",
+                desc: "9-column historical prescription log. Uses interactive fuzzy matching (saved to <code>patient_memory.json</code> and <code>herb_memory.json</code>) and logs skipped rows to <code>missing_items_report.txt</code>.",
+                csv: "Date,Name,RN,IC,Herb,Dose,Freq,Duration,Barcode\n12/11/2026,PATIENT A (MASKED),RN-XXXX01,XXXXXX-XX-XXXX,Liu Wei Di Huang Wan,3.0,2,14,4710000111222"
+            }
+        };
+        const item = samples[stepKey];
+        openAdminModal(item.title, `
+            <p style="font-size:13px; margin-bottom:10px;">${item.desc}</p>
+            <label class="field-lbl">Exact CSV Structure / Sample Format (Masked):</label>
+            <pre style="background:#0f172a; color:#38bdf8; padding:12px; border-radius:6px; font-size:12px; overflow-x:auto;">${item.csv}</pre>
+        `);
+    }
+
+    function runInitBat() {
+        inspectAdmin('init_bat');
+        const box = document.getElementById('admin-terminal');
+        box.innerHTML = '';
+        logTerm('admin-terminal', '[*] Step 1: Connecting to https://github.com/&lt;your-org&gt;/tcm-app.git...');
+        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">[+] Git reset --hard origin/main complete. Token wiped from memory.</span>'), 300);
+        setTimeout(() => logTerm('admin-terminal', '[*] Step 2: Creating Python 3.13 venv & installing requirements.txt...'), 650);
+        setTimeout(() => logTerm('admin-terminal', '[*] Step 3: Running python manage.py migrate --noinput... <span class="term-ok">OK (0001..0046)</span>'), 1000);
+        setTimeout(() => logTerm('admin-terminal', '[*] Step 4: Invoking python manage.py import_sheet... <span class="term-ok">Master KKM synced!</span>'), 1350);
+        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">[SUCCESS] Structural Setup Complete! Root superuser created.</span>'), 1700);
+    }
+
+    function runStartupBat() {
+        inspectAdmin('startup_bat');
+        const box = document.getElementById('admin-terminal');
+        box.innerHTML = '';
+        logTerm('admin-terminal', '[*] Checking internet connection to GitHub... <span class="term-ok">Connected!</span>');
+        setTimeout(() => logTerm('admin-terminal', '[*] SYSTEM STATUS: <span class="term-ok">UP-TO-DATE (Running Latest Version v1.9)</span>'), 300);
+        setTimeout(() => logTerm('admin-terminal', '[*] PRAGMA wal_checkpoint(TRUNCATE); auto_migrate.py; check_sheet_sync.py...'), 650);
+        setTimeout(() => logTerm('admin-terminal', '[+] Opening http://127.0.0.1:8000/ in browser...'), 1000);
+        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">🤖 Waitress serving on 0.0.0.0:8000 | Telegram Bot polling active (30s timeout).</span>'), 1350);
+    }
+
+    function runClearDummy() {
+        inspectAdmin('clear_dummy');
+        logTerm('admin-terminal', '<span class="term-warn">[!] Wiping dummy Patients, Visits, StockBatches & Audits (keeping MasterKKM & Formulary)...</span>');
+        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">🎉 Cleanup complete! System ready for live hospital data.</span>'), 400);
+    }
+
+    function runBackupCmd() {
+        inspectAdmin('backup_cmd');
+        logTerm('admin-terminal', '🛡️ Database backed up successfully to: db_backups/backup_20261210_092500.sqlite3');
+    }
+
+    function toggleTgConfig() {
+        inspectAdmin('tg_config');
+        const checked = document.getElementById('set-tg-enabled').checked;
+        document.getElementById('tg-token-row').style.display = checked ? 'block' : 'none';
+    }
+
+    function verifyTgToken() {
+        inspectAdmin('tg_config');
+        const res = document.getElementById('tg-verify-result');
+        res.style.color = '#16a34a';
+        res.textContent = '✅ Verified via Telegram getMe: @Facility_TCM_Bot (Token will be encrypted with AES-256 on save)';
+    }
+
+    function saveClinicSettings() {
+        inspectAdmin('pass_confirm');
+        const pw = document.getElementById('set-admin-pass').value;
+        if (!pw) { showAdminToast('❌ Authorization Failed: Admin password is required.'); return; }
+        const tgOn = document.getElementById('set-tg-enabled').checked;
+        const badge = document.getElementById('tg-admin-badge');
+        if (tgOn) {
+            badge.style.background = '#2980b9';
+            badge.textContent = '🤖 Bot Active (@Facility_TCM_Bot)';
+        } else {
+            badge.style.background = '#95a5a6';
+            badge.textContent = 'Bot Off';
+        }
+        showAdminToast('✅ Clinic Settings saved & encrypted! Changes take effect immediately.');
+    }
+
+    let keyVersion = 0;
+    function generateFakeBase64Key() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        let out = '';
+        for (let i = 0; i < 43; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out + '=';
+    }
+
+    function activateAes256() {
+        inspectAdmin('aes_enc');
+        if (!document.getElementById('enc-confirm-cb').checked) {
+            showAdminToast('⚠️ Tick the confirmation checkbox acknowledging encryption is permanent.');
+            return;
+        }
+        keyVersion = 1;
+        const newKey = generateFakeBase64Key();
+        document.getElementById('generated-aes-key').value = newKey;
+        document.getElementById('old-key-input').value = newKey;
+        document.getElementById('one-time-key-banner').style.display = 'block';
+        document.getElementById('enc-off-panel').style.display = 'none';
+        document.getElementById('enc-on-panel').style.display = 'block';
+        const b = document.getElementById('enc-badge');
+        b.style.background = '#117a65';
+        b.textContent = '🔐 AES-256 ACTIVE (v1)';
+        showAdminToast('🔐 AES-256-GCM encryption activated! Copy and store your one-time key immediately.');
+    }
+
+    function rotateAes256() {
+        inspectAdmin('aes_enc');
+        if (!document.getElementById('old-key-input').value.trim()) {
+            showAdminToast('🛑 Key Rotation Blocked: Enter your current (old) AES-256 key.');
+            return;
+        }
+        keyVersion++;
+        const newKey = generateFakeBase64Key();
+        document.getElementById('generated-aes-key').value = newKey;
+        document.getElementById('old-key-input').value = newKey;
+        document.getElementById('one-time-key-banner').style.display = 'block';
+        document.getElementById('enc-badge').textContent = `🔐 AES-256 ACTIVE (v${keyVersion})`;
+        showAdminToast(`✅ Pre-rotation backup created & key rotated atomically to v${keyVersion}!`);
+    }
+
+    function copyAesKey() {
+        const val = document.getElementById('generated-aes-key').value;
+        if (navigator.clipboard) navigator.clipboard.writeText(val);
+        showAdminToast('📋 Copied 256-bit AES key to clipboard!');
+    }
+
+    function addStockLocRow() {
+        inspectAdmin('stock_loc');
+        const inp = document.getElementById('new-loc-name');
+        const name = inp.value.trim();
+        if (!name) return;
+        const tbody = document.querySelector('#loc-table tbody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><strong>${name}</strong></td><td><input type="checkbox"> False</td><td>Bulk sealed whole bottles</td>`;
+        tbody.appendChild(tr);
+        inp.value = '';
+        showAdminToast(`✅ Added StockLocation "${name}".`);
+    }
+
+    function openSheetSyncModal() {
+        inspectAdmin('import_sheet');
+        openAdminModal('🔄 Google Sheets Master KKM Sync (import_sheet.py)', `
+            <p style="font-size:13px; margin-bottom:10px;">Synchronizes Single Herb (<code>S001..</code>) and Formula Blend (<code>F001..</code>) limits from the central KKM Google Sheet without overwriting local facility codes:</p>
+            <table class="sim-table">
+                <thead><tr><th>KKM Code</th><th>Herb Name</th><th>Sun Ten Limit</th><th>KPC Limit</th><th>ITP Limit</th></tr></thead>
+                <tbody>
+                    <tr><td>F001</td><td>Liu Wei Di Huang Wan 六味地黄丸</td><td>Max 6.0g/day</td><td>Max 6.0g/day</td><td>Max 6.0g/day</td></tr>
+                    <tr><td>S012</td><td>Huang Qi 黄芪</td><td>1.5g – 4.5g/day</td><td>1.5g – 4.5g/day</td><td>1.5g – 4.5g/day</td></tr>
+                </tbody>
+            </table>
+            <button class="btn btn-indigo" onclick="closeAdminModal(); showAdminToast('✨ Synced 146 MasterKKM records & updated SupplierDosageLimits!')">▶️ Run Sync Now</button>
+        `);
+    }
+
+    function openQuotesCsvModal() {
+        inspectAdmin('upload_quotes');
+        openAdminModal('📤 Bulk Upload Yearly Quotations CSV (/inventory/upload-quotations/)', `
+            <p style="font-size:12.5px; margin-bottom:8px;">Required CSV headers: <code>FACILITY_CODE, SUPPLIER_NAME, PACK_SIZE, PRICE</code></p>
+            <textarea rows="4" style="font-family:monospace; font-size:12px; margin-bottom:10px;">FACILITY_CODE,SUPPLIER_NAME,PACK_SIZE,PRICE
+F1,Sun Ten,200g/ bot,85.00
+F1,KPC,200g/ bot,79.50
+S12,Sun Ten,100g/ bot,42.00</textarea>
+            <button class="btn btn-teal" onclick="closeAdminModal(); showAdminToast('✅ Archived previous year quotes (is_active=False) & activated 3 new 2026 quotations!')">📤 Process CSV Upload</button>
+        `);
+    }
+
+    function openFreqModal() {
+        inspectAdmin('freq_setup');
+        openAdminModal('⏱️ Prescription Frequencies (/admin/daily_ops/prescriptionfrequency/)', `
+            <table class="sim-table">
+                <thead><tr><th>Code</th><th>Label</th><th>Daily Frequency Fraction</th><th>Calculated Multiplier</th></tr></thead>
+                <tbody>
+                    <tr><td>OD</td><td>Once Daily</td><td><code>1</code></td><td>1.0</td></tr>
+                    <tr><td>BD</td><td>Twice Daily</td><td><code>2</code></td><td>2.0</td></tr>
+                    <tr><td>EOD</td><td>Every Other Day</td><td><code>1/2</code></td><td>0.5</td></tr>
+                    <tr><td>QW</td><td>Once Weekly</td><td><code>1/7</code></td><td>0.142857</td></tr>
+                </tbody>
+            </table>
+        `);
+    }
+
+    function runBotReconnectSim() {
+        inspectAdmin('bot_patch');
+        showAdminToast('✅ Simulated TimedOut recovery: Caught TimedOut -> waited 10s -> reconnected with 30s timeout & bootstrap_retries=-1!');
+    }
+
+    function openPatchDiffModal() {
+        inspectAdmin('bot_patch');
+        openAdminModal('📄 Exact Code Patch for Telegram Bot Timeout', `
+            <p style="font-size:12.5px; margin-bottom:6px;"><strong>1. daily_ops/apps.py:</strong> Wrap <code>Command().handle()</code> in a <code>while True:</code> loop with 10s retry sleep.</p>
+            <p style="font-size:12.5px; margin-bottom:10px;"><strong>2. daily_ops/management/commands/run_telegram_bot.py:</strong> Set <code>.connect_timeout(30.0).read_timeout(30.0)</code> and <code>start_polling(drop_pending_updates=True, timeout=25, bootstrap_retries=-1)</code>.</p>
+            <button class="btn btn-green" onclick="closeAdminModal()">Got It</button>
+        `);
+    }
+
+    function runFixPharmacySim() {
+        inspectAdmin('fix_bat');
+        const box = document.getElementById('fix-terminal');
+        box.innerHTML = '';
+        logTerm('fix-terminal', '[*] Working directory confirmed: D:\\TCM-app');
+        setTimeout(() => logTerm('fix-terminal', '[*] Clearing stale SQLite lock files (db.sqlite3-wal, db.sqlite3-shm)...'), 300);
+        setTimeout(() => logTerm('fix-terminal', '[*] git fetch origin main && git reset --hard origin/main... <span class="term-ok">Aligned!</span>'), 650);
+        setTimeout(() => logTerm('fix-terminal', '<span class="term-ok">[SUCCESS] SYSTEM REPAIRED AND FULLY SYNCED TO LATEST! Run startup.bat normally.</span>'), 1000);
+    }
+</script>
+</body>
+</html>
