@@ -441,10 +441,19 @@
                     </label>
                     <div id="tg-token-row" style="display:none; margin-top:8px;">
                         <label class="field-lbl">Paste @BotFather API Token:</label>
-                        <div style="display:flex; gap:8px;">
+                        <div style="display:flex; gap:8px; margin-bottom:10px;">
                             <input type="password" id="set-tg-token" value="0000000000:AAH_XXXXXXXXXXXXXXXXXXXXXXXX" style="flex:1;">
-                            <button class="btn btn-teal" onclick="verifyTgToken()">🔍 Verify via api.telegram.org/getMe</button>
+                            <button class="btn btn-teal" onclick="verifyTgToken()">🔍 Verify via getMe</button>
                         </div>
+
+                        <label class="field-lbl">Telegram API Base URL (Firewall / KKM Network Bypass):</label>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <input type="text" id="set-tg-base-url" value="https://api.telegram.org" placeholder="https://tcm-tg-proxy.<your-subdomain>.workers.dev" style="flex:1; min-width:240px;" onfocus="inspectAdmin('tg_proxy')">
+                            <button class="btn btn-indigo" onclick="openCloudflareProxyModal()">☁️ Cloudflare Worker Proxy Setup Guide</button>
+                        </div>
+                        <p style="font-size:11.5px; color:#475569; margin-top:4px;">
+                            Leave as <code>https://api.telegram.org</code> on open networks. If your hospital/KKM firewall blocks Telegram TLS handshakes, deploy your own free Cloudflare Worker reverse proxy and paste its <code>*.workers.dev</code> URL here (no trailing slash).
+                        </p>
                         <div id="tg-verify-result" style="font-size:12px; margin-top:6px; font-weight:bold;"></div>
                     </div>
                 </div>
@@ -652,7 +661,11 @@
         },
         tg_config: {
             title: "🤖 Telegram Bot Token & Verification",
-            desc: "On save, ClinicSettingAdminForm calls api.telegram.org/bot<TOKEN>/getMe to verify the token and auto-detect the bot username, then encrypts the token at rest using SystemSecretField (AES-256)."
+            desc: "On save, ClinicSettingAdminForm calls <telegram_api_base_url>/bot<TOKEN>/getMe to verify the token and auto-detect the bot username, then encrypts the token at rest using SystemSecretField (AES-256)."
+        },
+        tg_proxy: {
+            title: "☁️ Cloudflare Worker Reverse Proxy (Hospital Firewall Bypass)",
+            desc: "Many hospital/KKM networks block direct TLS connections to api.telegram.org:443. Each facility admin can deploy their own free 10-line Cloudflare Worker reverse proxy (*.workers.dev) restricted strictly to /bot and /file/bot paths, then paste that URL into ClinicSetting.telegram_api_base_url."
         },
         pass_confirm: {
             title: "🔑 Admin Password Confirmation",
@@ -903,9 +916,45 @@
 
     function verifyTgToken() {
         inspectAdmin('tg_config');
+        const base = (document.getElementById('set-tg-base-url').value || 'https://api.telegram.org').replace(/\/+$/, '');
         const res = document.getElementById('tg-verify-result');
         res.style.color = '#16a34a';
-        res.textContent = '✅ Verified via Telegram getMe: @Facility_TCM_Bot (Token will be encrypted with AES-256 on save)';
+        res.textContent = `✅ Verified via ${base}/bot.../getMe: @Facility_TCM_Bot (Token will be encrypted with AES-256 on save)`;
+    }
+
+    function openCloudflareProxyModal() {
+        inspectAdmin('tg_proxy');
+        const workerCode = `export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    // Only allow Telegram Bot API paths
+    if (!url.pathname.startsWith("/bot") && !url.pathname.startsWith("/file/bot")) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    url.hostname = "api.telegram.org";
+    const proxiedRequest = new Request(url.toString(), {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    return fetch(proxiedRequest);
+  },
+};`;
+        openAdminModal('☁️ How to Create Your Own Cloudflare Worker Proxy (Free)', `
+            <p style="font-size:12.5px; margin-bottom:8px;">
+                If your facility firewall blocks direct connections to <code>api.telegram.org:443</code>, create your own private reverse proxy in 2 minutes:
+            </p>
+            <ol style="font-size:12.5px; margin-left:18px; margin-bottom:10px; line-height:1.6;">
+                <li>Sign in to <strong>dash.cloudflare.com</strong> &rarr; <strong>Workers &amp; Pages</strong> &rarr; <strong>Create</strong> &rarr; click <strong>"Start with Hello World!"</strong></li>
+                <li>Name the Worker (e.g. <code>tcm-tg-proxy</code>), click <strong>Deploy</strong>, then click <strong>Edit code</strong>.</li>
+                <li>Replace all default code with the 10-line script below and click <strong>Deploy</strong>:</li>
+            </ol>
+            <pre style="background:#0f172a; color:#38bdf8; padding:10px; border-radius:6px; font-size:11.5px; overflow-x:auto; margin-bottom:10px;">${workerCode.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+            <ol start="4" style="font-size:12.5px; margin-left:18px; margin-bottom:12px; line-height:1.6;">
+                <li>Copy your Worker URL (e.g. <code>https://tcm-tg-proxy.&lt;your-name&gt;.workers.dev</code>) and paste it into <strong>Django Admin &rarr; Clinic Settings &rarr; Telegram API Base URL</strong> (no trailing slash).</li>
+            </ol>
+            <button class="btn btn-teal" onclick="document.getElementById('set-tg-base-url').value='https://tcm-tg-proxy.facility.workers.dev'; closeAdminModal(); showAdminToast('✅ Applied sample Worker URL into Telegram API Base URL field!');">📋 Test Filling Sample Worker URL</button>
+        `);
     }
 
     let currentPrimaryAdmin = 'admin_primary';
