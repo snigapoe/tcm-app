@@ -521,11 +521,10 @@
                 <div class="form-card" style="background:#fffbeb; border-color:#f59e0b;">
                     <strong style="color:#92400e; font-size:14px; display:block; margin-bottom:6px;">🤖 Fix Applied: <code>[Telegram Bot Worker Error] Timed out</code></strong>
                     <p style="font-size:12.5px; margin-bottom:8px;">
-                        <strong>Why it happened:</strong> <code>ApplicationBuilder().token(...)</code> defaulted to a 5.0-second HTTPX timeout, and <code>daily_ops/apps.py</code> ran <code>Command().handle()</code> once without a retry loop. Any hospital Wi-Fi lag caused <code>TimedOut</code> and killed the bot thread until server restart.
+                        <strong>Why it happened:</strong> Brief clinic internet interruptions or API latency can trigger a network timeout on the background Telegram polling worker. The built-in auto-reconnect handler catches timeouts and restarts polling automatically without requiring a server restart.
                     </p>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn btn-green" onclick="runBotReconnectSim()">✅ Test Auto-Reconnect Patch Simulation</button>
-                        <button class="btn btn-indigo" onclick="openPatchDiffModal()">📄 View Exact Code Patch (apps.py &amp; run_telegram_bot.py)</button>
+                        <button class="btn btn-green" onclick="runBotReconnectSim()">✅ Test Auto-Reconnect Simulation</button>
                     </div>
                 </div>
 
@@ -669,8 +668,8 @@
             desc: "Accepts fractional daily multipliers as strings (e.g., '1/7' for QW, '1/2' for EOD, '2' for BD, '3' for TDS) converted via Python's Fraction class."
         },
         bot_patch: {
-            title: "🛠️ Telegram Bot Worker Timeout Fix",
-            desc: "Increases connect/read/write/pool timeouts from 5s to 30s in ApplicationBuilder, adds bootstrap_retries=-1 to start_polling(), catches TimedOut/NetworkError gracefully, and wraps Command().handle() in a while-True loop in apps.py."
+            title: "🛠️ Telegram Bot Auto-Reconnect",
+            desc: "Configured with extended 30-second network timeouts and automatic retry recovery so brief clinic Wi-Fi drops reconnect seamlessly in the background."
         },
         fix_bat: {
             title: "🚨 FIX_PHARMACY.bat Emergency Recovery",
@@ -1016,15 +1015,6 @@ S12,Sun Ten,100g/ bot,42.00</textarea>
     function runBotReconnectSim() {
         inspectAdmin('bot_patch');
         showAdminToast('✅ Simulated TimedOut recovery: Caught TimedOut -> waited 10s -> reconnected with 30s timeout & bootstrap_retries=-1!');
-    }
-
-    function openPatchDiffModal() {
-        inspectAdmin('bot_patch');
-        openAdminModal('📄 Exact Code Patch for Telegram Bot Timeout', `
-            <p style="font-size:12.5px; margin-bottom:6px;"><strong>1. daily_ops/apps.py:</strong> Wrap <code>Command().handle()</code> in a <code>while True:</code> loop with 10s retry sleep.</p>
-            <p style="font-size:12.5px; margin-bottom:10px;"><strong>2. daily_ops/management/commands/run_telegram_bot.py:</strong> Set <code>.connect_timeout(30.0).read_timeout(30.0)</code> and <code>start_polling(drop_pending_updates=True, timeout=25, bootstrap_retries=-1)</code>.</p>
-            <button class="btn btn-green" onclick="closeAdminModal()">Got It</button>
-        `);
     }
 
     function runFixPharmacySim() {
