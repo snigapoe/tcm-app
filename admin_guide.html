@@ -274,7 +274,7 @@
     <button class="mod-btn" onclick="switchAdminMod('settings', this)">3. Clinic Settings &amp; Telegram Bot</button>
     <button class="mod-btn" onclick="switchAdminMod('encryption', this)">4. AES-256 Encryption &amp; Key Rotation</button>
     <button class="mod-btn" onclick="switchAdminMod('data', this)">5. Locations, Quotations &amp; Frequencies</button>
-    <button class="mod-btn" onclick="switchAdminMod('recovery', this)">6. Emergency Repair (FIX_PHARMACY.bat)</button>
+    <button class="mod-btn" onclick="switchAdminMod('recovery', this)">6. Bot Timeout Patch &amp; Emergency Repair</button>
 </nav>
 
 <div class="workspace">
@@ -390,7 +390,7 @@
                 </div>
             </div>
 
-            <!-- MODULE 3: CLINIC SETTINGS -->
+            <!-- MODULE 2: CLINIC SETTINGS -->
             <div id="amod-settings" class="module-view">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <strong style="font-size:15px;">⚙️ Django Admin &rarr; Clinic Settings (/admin/daily_ops/clinicsetting/)</strong>
@@ -414,6 +414,16 @@
                         <div>
                             <label class="field-lbl">Default Packaging Capacity (Sachets/Pack):</label>
                             <input type="number" id="set-cap" value="28" onfocus="inspectAdmin('pack_cap')">
+                        </div>
+                        <div style="grid-column: span 2; background:#eef2ff; border:1px solid #c7d2fe; padding:10px; border-radius:6px;">
+                            <label class="field-lbl" style="color:#312e81;">👑 Primary Superuser (Exclusive Lost-Phone Verification &amp; Role Transfer — Only Superusers Access /admin/):</label>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+                                <select id="set-primary-admin" onchange="togglePaTransferOtp()" onfocus="inspectAdmin('primary_admin')">
+                                    <option value="admin_primary" selected>admin_primary (Current Primary Admin — MFA Active)</option>
+                                    <option value="admin_secondary">admin_secondary (Successor Superuser — MFA Active)</option>
+                                </select>
+                                <input type="text" id="set-pa-otp" placeholder="Outgoing Primary Admin 6-digit MFA code" style="display:none; letter-spacing:2px; font-weight:bold;" onfocus="inspectAdmin('primary_admin')">
+                            </div>
                         </div>
                     </div>
 
@@ -448,7 +458,7 @@
                 </div>
             </div>
 
-            <!-- MODULE 4: AES-256 ENCRYPTION SECURITY CONSOLE -->
+            <!-- MODULE 3: AES-256 ENCRYPTION SECURITY CONSOLE -->
             <div id="amod-encryption" class="module-view">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <strong style="font-size:15px;">🔐 AES-256-GCM Database Encryption &amp; Key Rotation</strong>
@@ -487,7 +497,7 @@
                 </div>
             </div>
 
-            <!-- MODULE 5: MASTER DATA, LOCATIONS & QUOTATIONS -->
+            <!-- MODULE 4: MASTER DATA, LOCATIONS & QUOTATIONS -->
             <div id="amod-data" class="module-view">
                 <div class="form-card">
                     <strong style="font-size:14px; display:block; margin-bottom:6px;">1. Configure Stock Locations (<code>Daily Ops &rarr; Stock Locations</code>)</strong>
@@ -516,8 +526,19 @@
                 </div>
             </div>
 
-            <!-- MODULE 6: EMERGENCY REPAIR -->
+            <!-- MODULE 5: BOT TIMEOUT PATCH & EMERGENCY REPAIR -->
             <div id="amod-recovery" class="module-view">
+                <div class="form-card" style="background:#fffbeb; border-color:#f59e0b;">
+                    <strong style="color:#92400e; font-size:14px; display:block; margin-bottom:6px;">🤖 Fix Applied: <code>[Telegram Bot Worker Error] Timed out</code></strong>
+                    <p style="font-size:12.5px; margin-bottom:8px;">
+                        <strong>Why it happened:</strong> <code>ApplicationBuilder().token(...)</code> defaulted to a 5.0-second HTTPX timeout, and <code>daily_ops/apps.py</code> ran <code>Command().handle()</code> once without a retry loop. Any hospital Wi-Fi lag caused <code>TimedOut</code> and killed the bot thread until server restart.
+                    </p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-green" onclick="runBotReconnectSim()">✅ Test Auto-Reconnect Patch Simulation</button>
+                        <button class="btn btn-indigo" onclick="openPatchDiffModal()">📄 View Exact Code Patch (apps.py &amp; run_telegram_bot.py)</button>
+                    </div>
+                </div>
+
                 <div class="form-card" style="background:#fef2f2; border-color:#ef4444;">
                     <strong style="color:#991b1b; font-size:14px; display:block; margin-bottom:6px;">🚨 Emergency Repair Tool: <code>FIX_PHARMACY.bat</code></strong>
                     <p style="font-size:12.5px; margin-bottom:8px;">
@@ -556,20 +577,20 @@
                     <span>Prepare 5 CSVs in data\ folder &amp; run import_data_interactive.bat in exact sequence.</span>
                 </li>
                 <li onclick="inspectAdmin('startup_bat')">
-                    <strong>3. startup.bat (Daily Server Boot)</strong>
+                    <strong>2. startup.bat (Daily Server Boot)</strong>
                     <span>Auto-pulls updates if clean, checkpoints SQLite WAL, starts Waitress on Port 8000 + Telegram thread.</span>
                 </li>
                 <li onclick="inspectAdmin('aes_enc')">
-                    <strong>4. AES-256-GCM Encryption</strong>
+                    <strong>3. AES-256-GCM Encryption</strong>
                     <span>Irreversible patient field encryption stored in .secrets/tcm_encryption.key (shown once).</span>
                 </li>
                 <li onclick="inspectAdmin('upload_quotes')">
-                    <strong>5. Yearly Quotations &amp; Suppliers</strong>
+                    <strong>4. Yearly Quotations &amp; Suppliers</strong>
                     <span>CSV import sets active current-year prices for PO generation (KLUS/FAR/B-02).</span>
                 </li>
-                <li onclick="inspectAdmin('fix_bat')">
-                    <strong>6. Emergency Repair (FIX_PHARMACY.bat)</strong>
-                    <span>Clears stale SQLite lock files and force-syncs the codebase cleanly when needed.</span>
+                <li onclick="inspectAdmin('bot_patch')">
+                    <strong>5. Telegram Bot Timeout Fix</strong>
+                    <span>30s connect/read timeouts + bootstrap_retries=-1 + daemon while-True recovery loop.</span>
                 </li>
             </ul>
         </div>
@@ -657,6 +678,14 @@
             title: "⏱️ Prescription Frequencies",
             desc: "Accepts fractional daily multipliers as strings (e.g., '1/7' for QW, '1/2' for EOD, '2' for BD, '3' for TDS) converted via Python's Fraction class."
         },
+        bot_patch: {
+            title: "🛠️ Telegram Bot Worker Timeout Fix",
+            desc: "Increases connect/read/write/pool timeouts from 5s to 30s in ApplicationBuilder, adds bootstrap_retries=-1 to start_polling(), catches TimedOut/NetworkError gracefully, and wraps Command().handle() in a while-True loop in apps.py."
+        },
+        primary_admin: {
+            title: "👑 Primary Superuser & Dual-MFA Role Handover",
+            desc: "Only Superusers can access /admin/. Among your Superusers, only the 1 designated Primary Superuser (ClinicSetting.primary_admin) can verify lost-phone Telegram resets and clear 24-hour cooldown locks—after enabling their own mandatory AES-256 encrypted TOTP MFA at /account/telegram-link/. Secondary superusers keep normal /admin/ access for other functions, and can only receive the Primary Superuser role if they already enabled TOTP MFA at /account/telegram-link/."
+        },
         fix_bat: {
             title: "🚨 FIX_PHARMACY.bat Emergency Recovery",
             desc: "Locates the TCM-app folder, clears stale SQLite -wal/-shm/-journal files (only when server is closed!), runs 'git checkout -B main origin/main' and 'git reset --hard origin/main', and executes auto_migrate.py."
@@ -696,11 +725,10 @@
 
         const titles = {
             install: '🖥️ Deployment Terminal: initialize_system.bat & startup.bat',
-            olddata: '📥 Historical Migration: CSV Data Preparation & import_data_interactive.bat',
             settings: '⚙️ Django Admin: Clinic Settings (/admin/daily_ops/clinicsetting/)',
             encryption: '🔐 Security Console: AES-256-GCM Encryption & Key Rotation',
             data: '📊 Master Data: Stock Locations, KKM Sheet & Quotations',
-            recovery: '🛠️ Maintenance & Emergency Repair: FIX_PHARMACY.bat'
+            recovery: '🛠️ Maintenance: Telegram Timeout Patch & FIX_PHARMACY.bat'
         };
         document.getElementById('admin-screen-title').textContent = titles[mod] || '';
     }
@@ -712,6 +740,7 @@
         box.appendChild(line);
         box.scrollTop = box.scrollHeight;
     }
+
 
     // --- MODULE 2: INTERACTIVE 6-STEP IMPORT WIZARD ---
     let currentImpStep = 1;
@@ -852,7 +881,7 @@
         setTimeout(() => logTerm('admin-terminal', '[*] SYSTEM STATUS: <span class="term-ok">UP-TO-DATE (Running Latest Version v1.9)</span>'), 300);
         setTimeout(() => logTerm('admin-terminal', '[*] PRAGMA wal_checkpoint(TRUNCATE); auto_migrate.py; check_sheet_sync.py...'), 650);
         setTimeout(() => logTerm('admin-terminal', '[+] Opening http://127.0.0.1:8000/ in browser...'), 1000);
-        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">🤖 Waitress serving on 0.0.0.0:8000 | Telegram Bot polling active.</span>'), 1350);
+        setTimeout(() => logTerm('admin-terminal', '<span class="term-ok">🤖 Waitress serving on 0.0.0.0:8000 | Telegram Bot polling active (30s timeout).</span>'), 1350);
     }
 
     function runClearDummy() {
@@ -879,10 +908,34 @@
         res.textContent = '✅ Verified via Telegram getMe: @Facility_TCM_Bot (Token will be encrypted with AES-256 on save)';
     }
 
+    let currentPrimaryAdmin = 'admin_primary';
+
+    function togglePaTransferOtp() {
+        inspectAdmin('primary_admin');
+        const sel = document.getElementById('set-primary-admin').value;
+        document.getElementById('set-pa-otp').style.display = (sel !== currentPrimaryAdmin) ? 'block' : 'none';
+    }
+
     function saveClinicSettings() {
         inspectAdmin('pass_confirm');
         const pw = document.getElementById('set-admin-pass').value;
         if (!pw) { showAdminToast('❌ Authorization Failed: Admin password is required.'); return; }
+
+        const selectedPa = document.getElementById('set-primary-admin').value;
+        if (selectedPa !== currentPrimaryAdmin) {
+            const otp = document.getElementById('set-pa-otp').value.trim();
+            if (otp.length !== 6) {
+                showAdminToast('🛑 Transfer Blocked: Enter outgoing Primary Admin 6-digit MFA code.');
+                return;
+            }
+            const prev = currentPrimaryAdmin;
+            currentPrimaryAdmin = selectedPa;
+            document.getElementById('set-pa-otp').value = '';
+            document.getElementById('set-pa-otp').style.display = 'none';
+            showAdminToast(`👑 Primary Administrator transferred from '${prev}' to '${selectedPa}' with dual-MFA verification!`);
+            return;
+        }
+
         const tgOn = document.getElementById('set-tg-enabled').checked;
         const badge = document.getElementById('tg-admin-badge');
         if (tgOn) {
@@ -893,6 +946,29 @@
             badge.textContent = 'Bot Off';
         }
         showAdminToast('✅ Clinic Settings saved & encrypted! Changes take effect immediately.');
+    }
+
+    function openPrimaryAdminVerifyModal() {
+        inspectAdmin('primary_admin');
+        openAdminModal('👑 Primary Admin Lost-Phone Verification', `
+            <p style="font-size:13px; margin-bottom:10px;">
+                Approving lost-device Telegram reset for <strong>staff_user_01</strong>. Only <strong>${currentPrimaryAdmin}</strong> (with active encrypted TOTP MFA) can authorize this override:
+            </p>
+            <label class="field-lbl">Primary Admin Password:</label>
+            <input type="password" value="admin1234" style="margin-bottom:8px;">
+            <label class="field-lbl">Primary Admin 6-Digit Authenticator OTP:</label>
+            <input type="text" id="modal-pa-otp" value="739204" maxlength="6" style="margin-bottom:12px; letter-spacing:3px; font-weight:bold;">
+            <button class="btn btn-green" onclick="completePaVerifySim()">✅ Verify MFA &amp; Unlock Staff Rebind (30-min Window)</button>
+        `);
+    }
+
+    function completePaVerifySim() {
+        document.getElementById('ld-status').innerHTML = '<span style="color:#16a34a; font-weight:bold;">✅ Unlocked (30m window)</span>';
+        const btn = document.getElementById('btn-pa-verify');
+        btn.disabled = true;
+        btn.textContent = '✅ Verified';
+        closeAdminModal();
+        showAdminToast('✅ Verified with Primary Admin MFA! Cooldown cleared & logged in TelegramBindingAuditLog.');
     }
 
     let keyVersion = 0;
@@ -995,6 +1071,20 @@ S12,Sun Ten,100g/ bot,42.00</textarea>
                     <tr><td>QW</td><td>Once Weekly</td><td><code>1/7</code></td><td>0.142857</td></tr>
                 </tbody>
             </table>
+        `);
+    }
+
+    function runBotReconnectSim() {
+        inspectAdmin('bot_patch');
+        showAdminToast('✅ Simulated TimedOut recovery: Caught TimedOut -> waited 10s -> reconnected with 30s timeout & bootstrap_retries=-1!');
+    }
+
+    function openPatchDiffModal() {
+        inspectAdmin('bot_patch');
+        openAdminModal('📄 Exact Code Patch for Telegram Bot Timeout', `
+            <p style="font-size:12.5px; margin-bottom:6px;"><strong>1. daily_ops/apps.py:</strong> Wrap <code>Command().handle()</code> in a <code>while True:</code> loop with 10s retry sleep.</p>
+            <p style="font-size:12.5px; margin-bottom:10px;"><strong>2. daily_ops/management/commands/run_telegram_bot.py:</strong> Set <code>.connect_timeout(30.0).read_timeout(30.0)</code> and <code>start_polling(drop_pending_updates=True, timeout=25, bootstrap_retries=-1)</code>.</p>
+            <button class="btn btn-green" onclick="closeAdminModal()">Got It</button>
         `);
     }
 
